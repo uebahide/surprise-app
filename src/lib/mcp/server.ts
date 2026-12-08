@@ -1,0 +1,139 @@
+import { createMcpHandler } from "mcp-handler";
+import { z } from "zod";
+import { BRANDS, newCard } from "@/lib/gifts";
+import type { Calendar, Gift } from "@/lib/types";
+import { db, listCalendars, listGifts, owner } from "./store";
+
+const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD で指定してください");
+
+const cardSchema = z.object({
+  brand: z.string().describe(`カードの名前。よく使うもの: ${BRANDS.map((b) => b.name).join(" / ")}。手作りチケットなら自由な名前（例: 肩もみ券）`),
+  amount: z.string().optional().describe("金額の表示（例: 5000 Ft, 500円）"),
+  code: z.string().optional().describe("ギフトコード"),
+  pin: z.string().optional().describe("PIN・セキュリティコード"),
+  url: z.string().optional().describe("受け取りリンク（https://…）"),
+});
+
+const giftSchema = z.object({
+  date: DATE.describe("ドアの日付（この日になると開けられる）"),
+  emoji: z.string().optional().describe("ドアの中身の絵文字。新規で省略すると 🎁"),
+  title: z.string().optional(),
+  message: z.string().optional().describe("開けたときに出るメッセージ。改行可"),
+  cards: z.array(cardSchema).optional().describe("埋め込むギフトカード・チケット。指定すると、その日のカードをこの内容で置き換える（同じ順番のカードの画像は残す）"),
+});
+
+const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] });
+const fail = (msg: string) => ({ content: [{ type: "text" as const, text: msg }], isError: true });
+const mask = (s: string) => (s ? (s.length <= 4 ? "••••" : `••••${s.slice(-4)}`) : "");
+
+function pick(list: Calendar[], key?: string) {
+  if (key) {
+    const k = key.trim();
+    const hit = list.find((c) => c.id === k) ?? list.find((c) => c.title === k || c.recipient_name === k) ?? list.find((c) => c.title.includes(k) || c.recipient_name.includes(k));
+    if (!hit) throw new Error(`「${key}」というカレンダーが見つかりません。list_calendars で確認してください`);
+    return hit;
+  }
+  if (list.length === 1) return list[0];
+  if (!list.length) throw new Error("カレンダーがまだありません。アプリで作ってください");
+  throw new Error("カレンダーが複数あるので、calendar に名前か id を指定してください");
+}
+
+function view(g: Gift, show: boolean) {
+  return {
+    date: g.date, emoji: g.emoji, title: g.title, message: g.message,
+    opened: !!g.opened_at, opened_at: g.opened_at,
+    cards: g.cards.map((c) => ({
+      brand: c.brand, amount: c.amount,
+      code: show ? c.code : mask(c.code), pin: show ? c.pin : mask(c.pin),
+      url: c.url ? (show ? c.url : "（設定済み）") : "", hasImage: !!c.image,
+    })),
+  };
+}
+
+const calendarArg = z.string().optional().describe("カレンダーの名前・贈る相手の名前・id のどれか。1つしかなければ省略可");
+
+export const mcpHandler = createMcpHandler(
+  (server) => {
+    server.registerTool(
+      "list_calendars",
+      { title: "カレンダーの一覧", description: "サプライズカレンダーの一覧と、ギフトの数・開封済みの数を返す。", inputSchema: z.object({}) },
+      async () => {
+        try {
+          const cals = await listCalendars();
+          const out = [];
+          for (const c of cals) {
+            const gifts = await listGifts(c.id);
+            out.push({ id: c.id, title: c.title, recipient: c.recipient_name, gifts: gifts.length, opened: gifts.filter((g) => g.opened_at).length, passwordSet: !!c.gift_lock });
+          }
+          return ok(out);
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "list_gifts",
+      {
+        title: "ギフトの一覧",
+        description: "カレンダーに入っているギフトを日付順に返す。コード・PIN・リンクは show_codes が true のときだけそのまま返す（ふだんは末尾4桁以外を隠す）。",
+        inputSchema: z.object({ calendar: calendarArg, from: DATE.optional(), to: DATE.optional(), show_codes: z.boolean().optional() }),
+      },
+      async ({ calendar, from, to, show_codes }) => {
+        try {
+          const c = pick(await listCalendars(), calendar);
+          const gifts = (await listGifts(c.id)).filter((g) => (!from || g.date >= from) && (!to || g.date <= to));
+          return ok({ calendar: c.title, gifts: gifts.map((g) => view(g, !!show_codes)) });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "set_gifts",
+      {
+        title: "ギフトを入れる・書き換える",
+        description: "日付ごとにギフトを入れる。その日にすでにギフトがあれば、指定した項目だけ書き換える。開封済みの日は変更できない（スキップして理由を返す）。画像はここからは入れられないので、アプリの準備画面で追加する。",
+        inputSchema: z.object({ calendar: calendarArg, gifts: z.array(giftSchema).min(1).max(62) }),
+      },
+      async ({ calendar, gifts }) => {
+        try {
+          const c = pick(await listCalendars(), calendar);
+          const existing = new Map((await listGifts(c.id)).map((g) => [g.date, g]));
+          const results: { date: string; result: string }[] = [];
+          for (const input of gifts) {
+            const g = existing.get(input.date);
+            if (g?.opened_at) { results.push({ date: input.date, result: "開封済みなので変更しませんでした" }); continue; }
+            const patch: Record<string, unknown> = {};
+            if (input.emoji !== undefined) patch.emoji = input.emoji || "🎁";
+            if (input.title !== undefined) patch.title = input.title;
+            if (input.message !== undefined) patch.message = input.message;
+            if (input.cards !== undefined) {
+              const old = g?.cards ?? [];
+              patch.cards = input.cards.map((x, i) => ({ ...newCard(x.brand), amount: x.amount ?? "", code: x.code ?? "", pin: x.pin ?? "", url: x.url ?? "", image: old[i]?.image ?? "" }));
+            }
+            const q = g
+              ? db().from("gifts").update(patch).eq("id", g.id).eq("user_id", owner())
+              : db().from("gifts").insert({ ...patch, user_id: owner(), calendar_id: c.id, date: input.date });
+            const { error } = await q;
+            results.push({ date: input.date, result: error ? `失敗: ${error.message}` : g ? "書き換えました" : "入れました" });
+          }
+          return ok({ calendar: c.title, results, note: "準備画面を開いている端末では、再読み込みすると反映されます" });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "delete_gift",
+      { title: "ギフトを外す", description: "指定した日のギフトを外す。開封済みのギフトは外せない。", inputSchema: z.object({ calendar: calendarArg, date: DATE }) },
+      async ({ calendar, date }) => {
+        try {
+          const c = pick(await listCalendars(), calendar);
+          const g = (await listGifts(c.id)).find((x) => x.date === date);
+          if (!g) return ok({ date, result: "その日にはギフトがありません" });
+          if (g.opened_at) return ok({ date, result: "開封済みなので外せません" });
+          const { error } = await db().from("gifts").delete().eq("id", g.id).eq("user_id", owner());
+          return ok({ date, result: error ? `失敗: ${error.message}` : "外しました" });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+  },
+  { serverInfo: { name: "surprise-calendar", version: "1.0.0" } },
+);

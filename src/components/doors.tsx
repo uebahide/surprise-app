@@ -1,0 +1,141 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { brandOf, safeUrl, ymd } from "@/lib/gifts";
+import type { GiftCard } from "@/lib/types";
+
+const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
+
+export type DoorInfo = { has: boolean; opened: boolean; locked: boolean; emoji?: string };
+
+/** 1か月分のドア。ドアの見た目だけを持ち、タップされたら onTap を呼ぶ */
+export function DoorMonth({ today, info, onTap, selected, setup = false, opening, shake }: {
+  today: string;
+  info: (date: string) => DoorInfo;
+  onTap: (date: string) => void;
+  selected?: string;
+  setup?: boolean;
+  opening?: string | null;
+  shake?: string | null;
+}) {
+  const [ty, tm] = today.split("-").map(Number);
+  const [ym, setYm] = useState({ y: ty, m: tm });
+  useEffect(() => {
+    if (selected) setYm({ y: +selected.slice(0, 4), m: +selected.slice(5, 7) });
+  }, [selected]);
+  const first = new Date(ym.y, ym.m - 1, 1);
+  const days = new Date(ym.y, ym.m, 0).getDate();
+  const cells: (string | null)[] = [...Array(first.getDay()).fill(null), ...Array.from({ length: days }, (_, i) => ymd(ym.y, ym.m, i + 1))];
+  const move = (k: number) => setYm(({ y, m }) => { const d = new Date(y, m - 1 + k, 1); return { y: d.getFullYear(), m: d.getMonth() + 1 }; });
+
+  return (
+    <>
+      <div className="gmonth">
+        <button className="btn sm ghost" onClick={() => move(-1)} aria-label="前の月">‹</button>
+        <h3>{ym.y}年 {ym.m}月</h3>
+        <button className="btn sm ghost" onClick={() => move(1)} aria-label="次の月">›</button>
+        {(ym.y !== ty || ym.m !== tm) && <button className="btn sm" onClick={() => setYm({ y: ty, m: tm })}>今月</button>}
+      </div>
+      <div className="gweek" aria-hidden>{WEEK.map((w) => <span key={w}>{w}</span>)}</div>
+      <div className="doors">
+        {cells.map((date, i) => {
+          if (!date) return <span key={`b${i}`} />;
+          const d = +date.slice(8);
+          const x = info(date);
+          const cls = [
+            "door", x.has ? "has" : "empty",
+            x.has && x.locked && !setup ? "locked" : "",
+            x.opened || opening === date ? "opened" : "",
+            date === today ? "today" : "",
+            shake === date ? "shake" : "",
+            setup && selected === date ? "sel" : "",
+            `t${d % 4}`,
+          ].join(" ");
+          const label = `${ym.m}月${d}日${x.has ? (x.opened ? "（開けた）" : x.locked ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
+          return (
+            <button key={date} className={cls} onClick={() => onTap(date)} aria-label={label} aria-pressed={setup ? selected === date : undefined}>
+              <span className="behind">{x.has ? (x.opened || setup ? x.emoji : "✨") : ""}</span>
+              <span className="leaf">
+                <span className="num">{d}</span>
+                <span className="knob" />
+                {x.has && !x.opened && <span className="bow">{x.locked && !setup ? "🔒" : "🎀"}</span>}
+                {setup && x.has && <span className="peek">{x.emoji}</span>}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+export type ShownGift = { date: string; emoji: string; title: string; message: string; cards: GiftCard[] };
+
+/** 開けたときに出てくるギフト。preview のときは準備画面からの見た目の確認 */
+export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉じる" }: { g: ShownGift; onClose: () => void; toast: (m: string) => void; preview?: boolean; closeLabel?: string }) {
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
+  const [, m, d] = g.date.split("-").map(Number);
+  return (
+    <div className="gover" role="dialog" aria-modal="true" aria-label="ギフト" onClick={onClose}>
+      <Confetti />
+      <div className="gpop" onClick={(e) => e.stopPropagation()}>
+        {preview && <span className="gprev">プレビュー（ドアはまだ開いていません）</span>}
+        <span className="gdate">{m}月{d}日のサプライズ</span>
+        <div className="gbig">{g.emoji}</div>
+        <h2>{g.title || "サプライズギフト"}</h2>
+        {g.message && <p className="gmsg">{g.message}</p>}
+        {g.cards.map((c) => <CardView key={c.id} c={c} toast={toast} />)}
+        <button className="btn primary" onClick={onClose} autoFocus>{preview ? "プレビューを閉じる" : closeLabel}</button>
+      </div>
+    </div>
+  );
+}
+
+export function Confetti({ n = 28 }: { n?: number }) {
+  return (
+    <div className="confetti" aria-hidden>
+      {Array.from({ length: n }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as React.CSSProperties} />)}
+    </div>
+  );
+}
+
+function CardView({ c, toast }: { c: GiftCard; toast: (m: string) => void }) {
+  const b = brandOf(c.brand);
+  const url = safeUrl(c.url);
+  const copy = async (v: string, what: string) => {
+    try { await navigator.clipboard.writeText(v); toast(`${what}をコピーしました`); } catch { toast("コピーできませんでした"); }
+  };
+  return (
+    <div className="gcard" style={{ "--b": b.color } as React.CSSProperties}>
+      <div className="gcard-top">
+        <span className="gcard-ic">{b.icon}</span>
+        <b>{c.brand || "ギフトカード"}</b>
+        {c.amount && <span className="gcard-amt">{c.amount}</span>}
+      </div>
+      {c.code && (
+        <div className="gcode"><span>コード</span><code>{c.code}</code><button className="btn sm" onClick={() => copy(c.code, "コード")}>コピー</button></div>
+      )}
+      {c.pin && (
+        <div className="gcode"><span>PIN</span><code>{c.pin}</code><button className="btn sm" onClick={() => copy(c.pin, "PIN")}>コピー</button></div>
+      )}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {c.image && <img className="gimg" src={c.image} alt={`${c.brand}のギフト画像`} />}
+      {url && <a className="btn gcard-go" href={url} target="_blank" rel="noopener noreferrer">ギフトを受け取る ↗</a>}
+    </div>
+  );
+}
+
+export function useToast() {
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    if (!msg) return;
+    const t = setTimeout(() => setMsg(null), 2400);
+    return () => clearTimeout(t);
+  }, [msg]);
+  const el = msg ? <div className="toast" role="status">{msg}</div> : null;
+  return [el, setMsg as (m: string) => void] as const;
+}
