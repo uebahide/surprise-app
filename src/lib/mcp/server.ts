@@ -106,8 +106,13 @@ export const mcpHandler = createMcpHandler(
             if (input.title !== undefined) patch.title = input.title;
             if (input.message !== undefined) patch.message = input.message;
             if (input.cards !== undefined) {
-              const old = g?.cards ?? [];
-              patch.cards = input.cards.map((x, i) => ({ ...newCard(x.brand), amount: x.amount ?? "", code: x.code ?? "", pin: x.pin ?? "", url: x.url ?? "", image: old[i]?.image ?? "" }));
+              // 画面で入れたバーコード画像は、同じブランド・同じコードのカードにだけ引き継ぐ（別のカードに付け替わらないように）
+              const old = (g?.cards ?? []).filter((o) => o.image);
+              patch.cards = input.cards.map((x) => {
+                const code = x.code ?? "";
+                const same = old.find((o) => o.brand === x.brand && (o.code ?? "") === code);
+                return { ...newCard(x.brand), amount: x.amount ?? "", code, pin: x.pin ?? "", url: x.url ?? "", image: same?.image ?? "" };
+              });
             }
             const q = g
               ? db().from("gifts").update(patch).eq("id", g.id).eq("user_id", owner())
