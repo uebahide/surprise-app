@@ -1,6 +1,6 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
-import { BRANDS, newCard } from "@/lib/gifts";
+import { BRANDS, newCard, newTicket } from "@/lib/gifts";
 import type { Calendar, Gift } from "@/lib/types";
 import { db, listCalendars, listGifts, owner } from "./store";
 
@@ -12,6 +12,7 @@ const cardSchema = z.object({
   code: z.string().optional().describe("ギフトコード"),
   pin: z.string().optional().describe("PIN・セキュリティコード"),
   url: z.string().optional().describe("受け取りリンク（https://…）"),
+  ticket: z.boolean().optional().describe("true で QRチケットにする（brand がチケット名。例: 肩もみ券）。扉を開けると受け取る人の『わたしのチケット』に入り、会ったときに贈る人が QR を読んで使用済みにする。amount/code/pin/url は使わない"),
 });
 
 const giftSchema = z.object({
@@ -44,6 +45,7 @@ function view(g: Gift, show: boolean) {
     date: g.date, emoji: g.emoji, title: g.title, message: g.message,
     opened: !!g.opened_at, opened_at: g.opened_at, active: g.active,
     cards: g.cards.map((c) => ({
+      ...(c.ticket ? { ticket: true } : {}),
       brand: c.brand, amount: c.amount,
       code: show ? c.code : mask(c.code), pin: show ? c.pin : mask(c.pin),
       url: c.url ? (show ? c.url : "（設定済み）") : "", hasImage: !!c.image,
@@ -113,6 +115,7 @@ export const mcpHandler = createMcpHandler(
               patch.cards = input.cards.map((x) => {
                 const code = x.code ?? "";
                 const same = old.find((o) => o.brand === x.brand && (o.code ?? "") === code);
+                if (x.ticket) return newTicket(x.brand);
                 return { ...newCard(x.brand), amount: x.amount ?? "", code, pin: x.pin ?? "", url: x.url ?? "", image: same?.image ?? "" };
               });
             }
@@ -158,6 +161,42 @@ export const mcpHandler = createMcpHandler(
           if (!g) return ok({ date, result: "その日にはギフトがありません" });
           const { error } = await db().from("gifts").delete().eq("id", g.id).eq("user_id", owner());
           return ok({ date, result: error ? `失敗: ${error.message}` : "外しました" });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "list_tickets",
+      {
+        title: "QRチケットの一覧",
+        description: "扉を開けて発行された QRチケットを返す（未使用・使用済み）。まだ開けていない扉のチケットはギフトの cards に ticket: true として入っている。",
+        inputSchema: z.object({ calendar: calendarArg, unused_only: z.boolean().optional() }),
+      },
+      async ({ calendar, unused_only }) => {
+        try {
+          const c = pick(await listCalendars(), calendar);
+          let q = db().from("tickets").select("id, gift_date, name, emoji, used_at, created_at").eq("user_id", owner()).eq("calendar_id", c.id).order("gift_date");
+          if (unused_only) q = q.is("used_at", null);
+          const { data, error } = await q;
+          if (error) return fail(`チケットを読み込めませんでした: ${error.message}`);
+          return ok({ calendar: c.title, tickets: (data ?? []).map((t) => ({ id: t.id, date: t.gift_date, name: t.name, emoji: t.emoji, used: !!t.used_at, used_at: t.used_at })) });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "use_ticket",
+      {
+        title: "QRチケットを使用済みにする",
+        description: "QRチケットを使用済みにする（元に戻せない）。受け取る人の『わたしのチケット』から消える。id は list_tickets で確認する。ふだんは会ったときにアプリで QR を読んで使用済みにするので、これは読めなかったとき用。",
+        inputSchema: z.object({ id: z.string().uuid() }),
+      },
+      async ({ id }) => {
+        try {
+          const { data, error } = await db().from("tickets").update({ used_at: new Date().toISOString() }).eq("id", id).eq("user_id", owner()).is("used_at", null).select("name, gift_date, used_at");
+          if (error) return fail(`使用済みにできませんでした: ${error.message}`);
+          if (!data?.length) return ok({ id, result: "見つからないか、もう使用済みです" });
+          return ok({ id, result: "使用済みにしました", ticket: data[0] });
         } catch (e) { return fail((e as Error).message); }
       },
     );

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DoorMonth, Reveal, useToast, type ShownGift } from "./doors";
-import { BRANDS, COLORS, GIFT_EMOJIS, brandOf, fitImage, newCard, safeUrl, todayIn } from "@/lib/gifts";
+import { BRANDS, COLORS, GIFT_EMOJIS, brandOf, fitImage, newCard, newTicket, safeUrl, todayIn } from "@/lib/gifts";
 import { checkLock, makeLock } from "@/lib/lock";
 import { decemberPlan } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/client";
@@ -197,7 +197,7 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
       <p className="status">{new Date(gift.opened_at!).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })} に開けられたので、中身はもう書き換えられません。扉ごと消すことはできます。</p>
       <div className="glock">
         <span className="ge">{gift.emoji}</span>
-        <div><b>{gift.title || "（タイトルなし）"}</b>{gift.message && <p>{gift.message}</p>}{gift.cards.length > 0 && <small>ギフトカード {gift.cards.map((c) => c.brand).join("、")}</small>}</div>
+        <div><b>{gift.title || "（タイトルなし）"}</b>{gift.message && <p>{gift.message}</p>}{gift.cards.length > 0 && <small>ギフトカード・チケット {gift.cards.map((c) => (c.ticket ? `🎟️${c.brand || "チケット"}` : c.brand)).join("、")}</small>}</div>
       </div>
       {confirm ? (
         <div className="row">
@@ -278,7 +278,16 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
 
       <div className="gcards-ed">
         <span className="label">ギフトカード・チケット</span>
-        {gift.cards.map((c) => (
+        {gift.cards.map((c) => c.ticket ? (
+          <div key={c.id} className="custom ticket-ed">
+            <div className="row" style={{ flexWrap: "nowrap" }}>
+              <span className="ticket-tag">🎟️ QRチケット</span>
+              <input className="field" style={{ flex: 1 }} placeholder="チケットの名前（例：肩もみ券）" aria-label="チケットの名前" value={c.brand} onChange={(e) => setCard(c.id, { brand: e.target.value })} />
+              <button className="xbtn" aria-label="チケットを外す" onClick={() => set((g) => ({ ...g, cards: g.cards.filter((y) => y.id !== c.id) }))}>×</button>
+            </div>
+            <span className="status">開けると受け取る人の「わたしのチケット」に入ります。会ったときにその QR をスマホのカメラで読んで「使用済み」にすると、相手の一覧から消えます。</span>
+          </div>
+        ) : (
           <div key={c.id} className="custom" style={{ "--b": brandOf(c.brand).color } as React.CSSProperties}>
             <div className="row" style={{ flexWrap: "nowrap" }}>
               <select className="field" aria-label="種類" style={{ flex: 1 }} value={BRANDS.some((b) => b.name === c.brand) ? c.brand : "__other"}
@@ -309,7 +318,10 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
             {c.image && <img className="gimg" src={c.image} alt="" />}
           </div>
         ))}
-        <button className="btn sm" onClick={() => set((g) => ({ ...g, cards: [...g.cards, newCard()] }))}>＋ ギフトカード・チケットを埋め込む</button>
+        <div className="row">
+          <button className="btn sm" onClick={() => set((g) => ({ ...g, cards: [...g.cards, newCard()] }))}>＋ ギフトカード・チケットを埋め込む</button>
+          <button className="btn sm" onClick={() => set((g) => ({ ...g, cards: [...g.cards, newTicket()] }))}>＋ 🎟️ QRチケットを入れる</button>
+        </div>
       </div>
       <button className="btn primary" style={{ alignSelf: "flex-start" }} onClick={() => onPreview(gift)}>👀 開けたときの見た目をプレビュー</button>
     </section>

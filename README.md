@@ -22,6 +22,11 @@
    - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`（推しノートと同じ値）
 4. Supabase → Authentication → URL Configuration → Redirect URLs に `https://<ドメイン>/auth/callback` を追加
 
+## QRチケット
+
+ギフトに「🎟️ QRチケット」（肩もみ券など）を入れると、扉を開けたときに `surprise.tickets` に1枚発行され、受け取る人の「わたしのチケット」に QR 付きで入ります。
+使うときは贈る人がその QR をスマホのカメラで読む → `/t/<code>`（ログイン必須）で「使用済みにする」。使用済みは受け取る人の一覧から消え、二度と使えません。一覧は `/tickets`。
+
 ## Claude から設定する（MCP・任意）
 
 環境変数を追加すると `https://<ドメイン>/api/mcp/<MCP_SECRET>` が MCP サーバーになります。
@@ -33,7 +38,7 @@
 | `MCP_USER_ID` | 自分の auth ユーザー ID（このユーザーのカレンダーだけ操作） |
 
 Claude の「設定 → コネクタ → カスタムコネクタを追加」に上の URL を登録。
-ツール: `list_calendars` / `list_gifts` / `set_gifts` / `set_active` / `delete_gift`（開封済みは変更不可）。
+ツール: `list_calendars` / `list_gifts` / `set_gifts` / `set_active` / `delete_gift` / `list_tickets` / `use_ticket`（開封済みは変更不可）。
 
 日付ごとにオン・オフできます。オフの日は受け取る人のカレンダーに出ず、開けられません（中身は残ります）。
 

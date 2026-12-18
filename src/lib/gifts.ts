@@ -22,6 +22,8 @@ export const BRANDS: { name: string; color: string; icon: string }[] = [
 export const brandOf = (name: string) => BRANDS.find((b) => b.name === name) ?? { name, color: "#5b4bd6", icon: "🎟️" };
 
 export const newCard = (brand = BRANDS[0].name): GiftCard => ({ id: uid(), brand, amount: "", code: "", pin: "", url: "", image: "" });
+/** QRチケット（肩もみ券など）。名前だけ持ち、コードは開けたときにサーバーで発行される */
+export const newTicket = (name = ""): GiftCard => ({ ...newCard(name), ticket: true });
 
 /** http(s) のリンクだけを開けるようにする */
 export function safeUrl(u: string) {

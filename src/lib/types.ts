@@ -7,6 +7,7 @@ export type GiftCard = {
   pin: string;
   url: string;
   image: string; // バーコードや eギフトのスクショ (data URL)
+  ticket?: boolean; // QRチケット：開けると受け取る人の「わたしのチケット」に入り、会ったときに QR を読んで使う
 };
 
 /** 1日分のギフト（surprise.gifts の1行） */
@@ -43,3 +44,9 @@ export type RecipientGift =
   | { date: string; opened: true; opened_at: string; emoji: string; title: string; message: string; cards: GiftCard[] };
 
 export type RecipientCalendar = { title: string; recipient_name: string; color: string; today: string; gifts: RecipientGift[] };
+
+/** 受け取る人の「わたしのチケット」（未使用のものだけ） */
+export type RecipientTicket = { code: string; name: string; emoji: string; gift_date: string };
+
+/** 贈る人が見るチケット（surprise.tickets の1行） */
+export type Ticket = RecipientTicket & { id: string; calendar_id: string; card_id: string; used_at: string | null; created_at: string };

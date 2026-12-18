@@ -54,7 +54,8 @@ export default function LoginForm() {
       }
     }
 
-    router.replace("/");
+    const next = new URLSearchParams(window.location.search).get("next") ?? "";
+    router.replace(/^\/t\/[0-9a-f]+$/.test(next) ? next : "/");
     router.refresh();
   }
 

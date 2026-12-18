@@ -18,7 +18,10 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
     <div className="wrap">
       <header className="top">
         <div className="brand"><h1>サプライズカレンダー</h1></div>
-        <Link className="btn ghost" href="/">← 一覧へ</Link>
+        <div className="row">
+          <Link className="btn sm" href="/tickets">🎟️ チケット</Link>
+          <Link className="btn ghost" href="/">← 一覧へ</Link>
+        </div>
       </header>
       <Setup calendar={cal as Calendar} initialGifts={(gifts ?? []) as Gift[]} />
     </div>

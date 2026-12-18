@@ -34,6 +34,9 @@ export async function updateSession(request: NextRequest) {
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
+    url.search = "";
+    // チケットの QR を読んだときなど、ログインのあと元のページに戻れるように
+    if (request.nextUrl.pathname.startsWith("/t/")) url.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(url);
   }
 
