@@ -76,7 +76,7 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
 
   async function remove(g: Gift) {
     const { error } = await supabase.from("gifts").delete().eq("id", g.id);
-    if (error) return toast(error.message.includes("開けた") ? "このギフトはもう開けられたので、外せません" : "外せませんでした");
+    if (error) return toast(error.message.includes("開けた") ? "外せませんでした" : "外せませんでした");
     setGifts((l) => l.filter((x) => x.id !== g.id));
   }
 
@@ -189,6 +189,29 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
   );
 }
 
+function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: (g: Gift) => void }) {
+  const [confirm, setConfirm] = useState(false);
+  return (
+    <section className="gsec geditor">
+      <h3 className="gsub">{head} <span className="opened-tag">開封済み</span></h3>
+      <p className="status">{new Date(gift.opened_at!).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })} に開けられたので、中身はもう書き換えられません。扉ごと消すことはできます。</p>
+      <div className="glock">
+        <span className="ge">{gift.emoji}</span>
+        <div><b>{gift.title || "（タイトルなし）"}</b>{gift.message && <p>{gift.message}</p>}{gift.cards.length > 0 && <small>ギフトカード {gift.cards.map((c) => c.brand).join("、")}</small>}</div>
+      </div>
+      {confirm ? (
+        <div className="row">
+          <span className="status">消すと、受け取る人のカレンダーからもこの扉がなくなります。元には戻せません。</span>
+          <button className="btn sm danger" onClick={() => remove(gift)}>消す</button>
+          <button className="btn sm" onClick={() => setConfirm(false)}>やめる</button>
+        </div>
+      ) : (
+        <button className="btn sm danger" onClick={() => setConfirm(true)}>この扉を消す</button>
+      )}
+    </section>
+  );
+}
+
 function PlanButton({ count, onAdd }: { count: number; onAdd: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
@@ -229,18 +252,8 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
   }
 
   if (gift.opened_at) {
-    return (
-      <section className="gsec geditor">
-        <h3 className="gsub">{head} <span className="opened-tag">開封済み</span></h3>
-        <p className="status">{new Date(gift.opened_at).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })} に開けられたので、このギフトはもう変更できません。</p>
-        <div className="glock">
-          <span className="ge">{gift.emoji}</span>
-          <div><b>{gift.title || "（タイトルなし）"}</b>{gift.message && <p>{gift.message}</p>}{gift.cards.length > 0 && <small>ギフトカード {gift.cards.map((c) => c.brand).join("、")}</small>}</div>
-        </div>
-      </section>
-    );
+    return <OpenedGift head={head} gift={gift} remove={remove} />;
   }
-
   const set = (fn: (g: Gift) => Gift) => edit(gift.id, fn);
   const setCard = (id: string, patch: Partial<GiftCard>) => set((g) => ({ ...g, cards: g.cards.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
   async function onImage(id: string, file: File) {
