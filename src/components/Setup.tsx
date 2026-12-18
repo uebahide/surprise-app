@@ -80,6 +80,16 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
     setGifts((l) => l.filter((x) => x.id !== g.id));
   }
 
+  async function setActive(ids: string[], active: boolean) {
+    if (!ids.length) return;
+    const { error } = await supabase.from("gifts").update({ active }).in("id", ids).is("opened_at", null);
+    if (error) return toast("切り替えられませんでした");
+    setGifts((l) => l.map((g) => (ids.includes(g.id) && !g.opened_at ? { ...g, active } : g)));
+  }
+
+  const pastOn = gifts.filter((g) => g.date < today && !g.opened_at && g.active);
+  const pastOff = gifts.filter((g) => g.date < today && !g.opened_at && !g.active);
+
   async function addPlan() {
     const plan = decemberPlan(+today.slice(0, 4), today, new Set(gifts.map((g) => g.date)));
     if (!plan.length) return;
@@ -135,15 +145,22 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
 
       {planCount > 0 && <PlanButton count={planCount} onAdd={addPlan} />}
 
+      {(pastOn.length > 0 || pastOff.length > 0) && (
+        <div className="row bulk-active">
+          {pastOn.length > 0 && <button className="btn sm" onClick={async () => { await setActive(pastOn.map((g) => g.id), false); toast(`今日より前の${pastOn.length}日をオフにしました`); }}>🌙 今日より前の{pastOn.length}日をまとめてオフ</button>}
+          {pastOff.length > 0 && <button className="btn sm" onClick={async () => { await setActive(pastOff.map((g) => g.id), true); toast(`今日より前の${pastOff.length}日をオンに戻しました`); }}>☀️ 今日より前のオフを{pastOff.length}日ぶんオンに戻す</button>}
+        </div>
+      )}
+
       <DoorMonth
         today={today}
         setup
         selected={selected}
-        info={(d) => { const g = byDate.get(d); return { has: !!g, opened: !!g?.opened_at, locked: false, emoji: g?.emoji }; }}
+        info={(d) => { const g = byDate.get(d); return { has: !!g, opened: !!g?.opened_at, locked: false, emoji: g?.emoji, off: !!g && !g.active && !g.opened_at }; }}
         onTap={setSelected}
       />
 
-      <Editor key={selected} date={selected} gift={byDate.get(selected)} create={create} remove={remove} edit={edit} toast={toast} onPreview={setPreview} />
+      <Editor key={selected} date={selected} gift={byDate.get(selected)} create={create} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} />
 
       <ChangePassword cal={cal} saveMeta={saveMeta} toast={toast} />
 
@@ -159,6 +176,7 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
                   <b>{g.title || "（タイトルなし）"}</b>
                   {g.cards.length > 0 && <small>🎟️×{g.cards.length}</small>}
                   {g.opened_at && <small className="opened-tag">開封済み</small>}
+                  {!g.opened_at && !g.active && <small className="opened-tag">オフ</small>}
                 </button>
               </li>
             ))}
@@ -190,9 +208,10 @@ function PlanButton({ count, onAdd }: { count: number; onAdd: () => void }) {
   );
 }
 
-function Editor({ date, gift, create, remove, edit, toast, onPreview }: {
+function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview }: {
   date: string; gift: Gift | undefined;
   create: (date: string) => void; remove: (g: Gift) => void;
+  setActive: (ids: string[], active: boolean) => void;
   edit: (id: string, fn: (g: Gift) => Gift) => void;
   toast: (m: string) => void; onPreview: (g: ShownGift) => void;
 }) {
@@ -231,6 +250,10 @@ function Editor({ date, gift, create, remove, edit, toast, onPreview }: {
   return (
     <section className="gsec geditor">
       <h3 className="gsub">{head}<button className="btn sm danger" onClick={() => remove(gift)}>ギフトを外す</button></h3>
+      <label className="active-toggle">
+        <input type="checkbox" checked={gift.active} onChange={(e) => setActive([gift.id], e.target.checked)} />
+        <span><b>{gift.active ? "オン" : "オフ"}</b>　{gift.active ? "受け取る人のカレンダーに出ます" : "受け取る人のカレンダーには出ません（中身は残っています）"}</span>
+      </label>
       <div>
         <span className="label">ドアの中身</span>
         <div className="glyphs left" style={{ marginTop: 4 }}>
