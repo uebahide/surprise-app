@@ -33,7 +33,9 @@
 | `MCP_USER_ID` | 自分の auth ユーザー ID（このユーザーのカレンダーだけ操作） |
 
 Claude の「設定 → コネクタ → カスタムコネクタを追加」に上の URL を登録。
-ツール: `list_calendars` / `list_gifts` / `set_gifts` / `delete_gift`（開封済みは変更不可）。
+ツール: `list_calendars` / `list_gifts` / `set_gifts` / `set_active` / `delete_gift`（開封済みは変更不可）。
+
+日付ごとにオン・オフできます。オフの日は受け取る人のカレンダーに出ず、開けられません（中身は残ります）。
 
 ## 開発
 

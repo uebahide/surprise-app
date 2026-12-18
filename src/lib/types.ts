@@ -19,6 +19,7 @@ export type Gift = {
   message: string;
   cards: GiftCard[];
   opened_at: string | null; // 入ったらもう変更できない
+  active: boolean; // false の日は受け取る人のカレンダーに出ない
 };
 
 /** 準備画面のパスワード（ハッシュのみ） */

@@ -370,3 +370,9 @@ img{max-width:100%}
 .calcard{text-decoration:none;color:inherit}
 .newcal{grid-template-columns:1fr}
 .share{display:flex;flex-direction:column;gap:6px}
+
+/* オフにした日 */
+.door.off{opacity:.38;filter:grayscale(.9)}
+.bulk-active{gap:8px;margin:4px 0 8px;flex-wrap:wrap}
+.active-toggle{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;background:var(--soft);font-size:.85rem;cursor:pointer}
+.active-toggle input{width:20px;height:20px;accent-color:var(--c)}

@@ -19,7 +19,8 @@ const giftSchema = z.object({
   emoji: z.string().optional().describe("ドアの中身の絵文字。新規で省略すると 🎁"),
   title: z.string().optional(),
   message: z.string().optional().describe("開けたときに出るメッセージ。改行可"),
-  cards: z.array(cardSchema).optional().describe("埋め込むギフトカード・チケット。指定すると、その日のカードをこの内容で置き換える（同じ順番のカードの画像は残す）"),
+  cards: z.array(cardSchema).optional().describe("埋め込むギフトカード・チケット。指定すると、その日のカードをこの内容で置き換える（同じブランド・コードのカードの画像は残す）"),
+  active: z.boolean().optional().describe("false にすると、その日は受け取る人のカレンダーに出ず開けられない（中身は残る）。新規で省略すると true"),
 });
 
 const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] });
@@ -41,7 +42,7 @@ function pick(list: Calendar[], key?: string) {
 function view(g: Gift, show: boolean) {
   return {
     date: g.date, emoji: g.emoji, title: g.title, message: g.message,
-    opened: !!g.opened_at, opened_at: g.opened_at,
+    opened: !!g.opened_at, opened_at: g.opened_at, active: g.active,
     cards: g.cards.map((c) => ({
       brand: c.brand, amount: c.amount,
       code: show ? c.code : mask(c.code), pin: show ? c.pin : mask(c.pin),
@@ -105,6 +106,7 @@ export const mcpHandler = createMcpHandler(
             if (input.emoji !== undefined) patch.emoji = input.emoji || "🎁";
             if (input.title !== undefined) patch.title = input.title;
             if (input.message !== undefined) patch.message = input.message;
+            if (input.active !== undefined) patch.active = input.active;
             if (input.cards !== undefined) {
               // 画面で入れたバーコード画像は、同じブランド・同じコードのカードにだけ引き継ぐ（別のカードに付け替わらないように）
               const old = (g?.cards ?? []).filter((o) => o.image);
@@ -121,6 +123,27 @@ export const mcpHandler = createMcpHandler(
             results.push({ date: input.date, result: error ? `失敗: ${error.message}` : g ? "書き換えました" : "入れました" });
           }
           return ok({ calendar: c.title, results, note: "準備画面を開いている端末では、再読み込みすると反映されます" });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "set_active",
+      {
+        title: "日付をオン・オフする",
+        description: "期間内のギフトをまとめてオン（受け取る人に見える）またはオフ（見えない・開けられない）にする。開封済みの日は変わらない。例: シェアした日より前を全部オフにする。",
+        inputSchema: z.object({ calendar: calendarArg, from: DATE.optional().describe("この日から（省略で最初から）"), to: DATE.optional().describe("この日まで（省略で最後まで）"), active: z.boolean() }),
+      },
+      async ({ calendar, from, to, active }) => {
+        try {
+          const c = pick(await listCalendars(), calendar);
+          const all = (await listGifts(c.id)).filter((g) => (!from || g.date >= from) && (!to || g.date <= to));
+          const target = all.filter((g) => !g.opened_at && g.active !== active);
+          if (target.length) {
+            const { error } = await db().from("gifts").update({ active }).in("id", target.map((g) => g.id)).eq("user_id", owner()).is("opened_at", null);
+            if (error) return fail(`切り替えられませんでした: ${error.message}`);
+          }
+          return ok({ calendar: c.title, changed: target.map((g) => g.date), skippedOpened: all.filter((g) => g.opened_at).map((g) => g.date), active });
         } catch (e) { return fail((e as Error).message); }
       },
     );
