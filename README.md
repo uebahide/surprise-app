@@ -16,7 +16,7 @@
 
 ## セットアップ
 
-1. supabase-db のマイグレーションをマージ（Check → deploy）
+1. supabase-db のマイグレーションをマージ（Check → deploy。本番反映済み）
 2. Supabase Dashboard → Settings → API → **Exposed schemas** に `surprise` を追加
 3. Vercel でこのリポジトリを Import し、環境変数を設定
    - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`（推しノートと同じ値）
