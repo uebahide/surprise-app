@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { Confetti, useToast } from "./doors";
+import { TicketArt } from "./TicketArt";
 import { createClient } from "@/lib/supabase/client";
 import type { Ticket } from "@/lib/types";
 
@@ -45,9 +46,7 @@ export default function UseTicket({ initial }: { initial: Ticket | null }) {
   return (
     <article className={`sheet tuse${used ? " used" : ""}`}>
       {justUsed && <Confetti n={20} />}
-      <span className="gdate">{fmtDate(t.gift_date)}のドアのチケット</span>
-      <div className="gbig" aria-hidden>{t.emoji}</div>
-      <h2>{t.name}</h2>
+      <TicketArt name={t.name} date={t.gift_date} style={t.style} used={!!t.used_at} />
       {used ? (
         <>
           <p className="tstamp">使用済み</p>

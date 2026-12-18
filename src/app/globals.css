@@ -421,3 +421,62 @@ img{max-width:100%}
 .door.sp-whiteday .leaf{background:linear-gradient(160deg,#bcd8f5,#7aa7dc);box-shadow:inset 0 0 0 2px #fff,0 3px 0 #557fb3}
 .door.sp-halloween{--d:#2b2233}
 .door.sp-halloween .leaf{background:linear-gradient(160deg,#3d3049,#1c1522);box-shadow:inset 0 0 0 2px #f08a24,0 3px 0 #0e0a12}
+
+/* チケットのデザイン（TicketArt）。親の幅に合わせて文字も伸び縮みする */
+.tart{container-type:inline-size;width:100%;max-width:420px}
+.tart-in{position:relative;display:flex;aspect-ratio:330/150;border-radius:4.2cqw;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.14);text-align:left}
+.tart-main{flex:1;min-width:0;padding:4.8cqw 5.4cqw;display:flex;flex-direction:column;justify-content:space-between;position:relative}
+.tart-stub{width:29cqw;display:grid;place-items:center;position:relative}
+.tart-stub .qr{width:22cqw!important;height:22cqw!important;margin:0;padding:1cqw;border-radius:2cqw}
+.tart-stub-t{font:700 3cqw/1 var(--mono,monospace);letter-spacing:.2em;writing-mode:vertical-rl;opacity:.7}
+.tart-name{font-size:6.6cqw;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.tart-sm{font-size:3.3cqw;letter-spacing:.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* A 半券 */
+.tart-a .tart-in{background:#fbf3e4;color:#4a3426}
+.tart-a .tart-stub{border-left:2px dashed #c9b18c;background:#f6e8cf}
+.tart-a .tart-in::before,.tart-a .tart-in::after{content:"";position:absolute;right:calc(29cqw - 2.7cqw);width:5.4cqw;height:5.4cqw;border-radius:50%;background:var(--paper);z-index:1}
+.tart-a .tart-in::before{top:-2.7cqw}.tart-a .tart-in::after{bottom:-2.7cqw}
+.tart-stamp{position:absolute;right:4cqw;top:4cqw;border:2px solid #d0413a;color:#d0413a;font-size:3cqw;font-weight:800;padding:.4cqw 1.8cqw;border-radius:1.2cqw;transform:rotate(-10deg);background:rgba(255,255,255,.6)}
+.tart-a .tart-stamp{position:absolute;right:4cqw;top:4cqw;border:2px solid #d0413a;color:#d0413a;font-size:3cqw;font-weight:800;padding:.4cqw 1.8cqw;border-radius:1.2cqw;transform:rotate(-10deg)}
+/* B 映画 */
+.tart-b .tart-in{background:linear-gradient(135deg,#1d1b2e,#2c2440);color:#f3d58b;box-shadow:inset 0 0 0 1.5px #c9a24b,0 4px 14px rgba(0,0,0,.2)}
+.tart-b .tart-main{border-right:1px dashed #c9a24b}
+.tart-b .tart-name{font-family:Georgia,serif;color:#fff}
+.tart-b .tart-sm:first-child{font-family:Georgia,serif;font-weight:700;letter-spacing:.3em}
+/* C パステル */
+.tart-c .tart-in{background:linear-gradient(135deg,#ffd6e6,#ffeef5 60%,#e8e3ff);color:#a3305f}
+.tart-c .tart-ribbon{position:absolute;left:-9cqw;top:4.2cqw;transform:rotate(-35deg);background:#ff6fa8;color:#fff;font-size:3cqw;font-weight:800;padding:.6cqw 10cqw;z-index:1}
+.tart-c .tart-main{padding-left:13cqw;padding-top:7.5cqw}
+.tart-c .tart-stub{background:rgba(255,255,255,.55)}
+/* D レトロ回数券 */
+.tart-d .tart-in{background:repeating-linear-gradient(45deg,#2f6f73 0 8px,#2a6468 8px 16px);color:#2f6f73}
+.tart-d .tart-main{background:#fdfaf2;margin:2.4cqw 0 2.4cqw 2.4cqw;border-radius:2.4cqw}
+.tart-d .tart-sm:first-child{font-family:var(--mono,monospace);font-weight:700;color:#c8453b}
+.tart-d .tart-stub{color:#fff}
+/* E クリスマス */
+.tart-e .tart-in{background:#b3242f;color:#fff;box-shadow:inset 0 0 0 2px #f1cf6b,0 4px 14px rgba(0,0,0,.18)}
+.tart-e .tart-main{background:radial-gradient(circle at 15% 20%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 70% 70%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 45% 40%,#fff 0 .8px,transparent 1.3px);background-size:60px 60px}
+.tart-e .tart-stub{background:#1f6b4a;border-left:2px dashed #f1cf6b}
+/* F シンプル */
+.tart-f .tart-in{background:#fff;color:#24213a;box-shadow:inset 0 0 0 1.5px #e2e0ec,0 4px 14px rgba(0,0,0,.08)}
+.tart-f .tart-bar{width:2.4cqw;background:#5b4bd6}
+.tart-f .tart-sm{color:#6c6886}
+.tart-f .tart-stub{border-left:1px solid #e2e0ec}
+/* G ゴールド */
+.tart-g .tart-in{background:linear-gradient(120deg,#8a6a1f,#e9cf7a 22%,#fff3c4 38%,#c9a24b 55%,#f3dc8e 75%,#9c7a26);color:#2a1f05;box-shadow:inset 0 0 0 1.5px rgba(60,40,0,.45),inset 0 0 0 4px rgba(255,248,214,.6),inset 0 0 0 5.5px rgba(60,40,0,.35),0 6px 18px rgba(120,90,20,.35)}
+.tart-g .tart-name{font-family:Georgia,"Hiragino Mincho ProN","Yu Mincho",serif;text-shadow:0 1px 0 rgba(255,250,220,.7)}
+.tart-g .tart-sm{font-family:Georgia,serif;font-weight:700;letter-spacing:.24em}
+.tart-g .tart-stub{background:#1b160c;color:#e9cf7a;margin:5.5px 5.5px 5.5px 0;border-radius:0 3cqw 3cqw 0}
+/* 一覧・選択 */
+.tart-btn{display:block;width:100%;padding:0;border:0;background:none;cursor:pointer;font:inherit;text-decoration:none;color:inherit}
+.tart-btn:active{transform:scale(.98)}
+.tstyles{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px}
+.tstyles button{padding:4px;border:2px solid transparent;border-radius:10px;background:none;cursor:pointer;font:inherit;font-size:.72rem;color:var(--muted)}
+.tstyles button[aria-pressed="true"]{border-color:var(--accent);color:var(--ink)}
+.tstyles .tart-in{box-shadow:none}
+.tcard-reveal{width:100%;display:flex;flex-direction:column;align-items:center;gap:6px}
+.tlist .tart-btn+.tart-btn{margin-top:2px}
+.tuse .tart{margin:4px auto}
+.tuse.used .tart{filter:grayscale(.7);opacity:.75}
+.tused .tart{filter:grayscale(.85);opacity:.6}
+.tused small{display:block;color:var(--muted);font-size:.75rem;margin:2px 0 6px 4px}

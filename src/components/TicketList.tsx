@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { fmtDate, fmtTime } from "./UseTicket";
+import { TicketArt } from "./TicketArt";
 import type { Ticket } from "@/lib/types";
 
 /** 贈る人のチケット一覧。発行されたもの（扉を開けたもの）だけが並ぶ */
@@ -17,10 +18,8 @@ export default function TicketList({ initial, loadError }: { initial: Ticket[]; 
       {unused.length ? (
         <div className="tlist">
           {unused.map((t) => (
-            <Link key={t.id} className="tticket" href={`/t/${t.code}`}>
-              <span className="tticket-ic">{t.emoji}</span>
-              <span><b>{t.name}</b><small>{fmtDate(t.gift_date)}のドアから</small></span>
-              <span className="tticket-go">›</span>
+            <Link key={t.id} className="tart-btn" href={`/t/${t.code}`} aria-label={`${t.name}（${fmtDate(t.gift_date)}）`}>
+              <TicketArt name={t.name} date={t.gift_date} style={t.style} stub={<span className="tart-stub-t">OPEN ›</span>} />
             </Link>
           ))}
         </div>
@@ -30,9 +29,9 @@ export default function TicketList({ initial, loadError }: { initial: Ticket[]; 
           <h3 className="gsub">使用済み（{used.length}）</h3>
           <div className="tlist">
             {used.map((t) => (
-              <div key={t.id} className="tticket used">
-                <span className="tticket-ic">{t.emoji}</span>
-                <span><b>{t.name}</b><small>{fmtDate(t.gift_date)}のドアから ・ {fmtTime(t.used_at!)} に使用</small></span>
+              <div key={t.id} className="tused">
+                <TicketArt name={t.name} date={t.gift_date} style={t.style} stub={<span className="tart-stub-t">USED</span>} used />
+                <small>{fmtTime(t.used_at!)} に使用</small>
               </div>
             ))}
           </div>

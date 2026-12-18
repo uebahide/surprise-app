@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Confetti, DoorMonth, Qr, Reveal, useToast, type ShownGift } from "./doors";
+import { TicketArt } from "./TicketArt";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
 import type { RecipientCalendar, RecipientGift, RecipientTicket } from "@/lib/types";
@@ -109,8 +110,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
           <div className="gpop" onClick={(e) => e.stopPropagation()}>
             {showing ? (
               <>
-                <span className="gdate">{+showing.gift_date.slice(5, 7)}月{+showing.gift_date.slice(8)}日のチケット</span>
-                <h2>{showing.emoji} {showing.name}</h2>
+                <TicketArt name={showing.name} date={showing.gift_date} style={showing.style} />
                 <Qr text={`${location.origin}/t/${showing.code}`} />
                 <p className="gmsg" style={{ textAlign: "center" }}>使うときにこの QR を見せてね。読み取って使用済みになると、一覧から消えます。</p>
                 <button className="btn primary" onClick={() => setShowing(null)} autoFocus>← 一覧にもどる</button>
@@ -121,10 +121,8 @@ export default function Recipient({ token, initial }: { token: string; initial: 
                 {tickets.length ? (
                   <div className="tlist">
                     {tickets.map((t) => (
-                      <button key={t.code} className="tticket" onClick={() => setShowing(t)}>
-                        <span className="tticket-ic">{t.emoji}</span>
-                        <span><b>{t.name}</b><small>{+t.gift_date.slice(5, 7)}月{+t.gift_date.slice(8)}日のドアから</small></span>
-                        <span className="tticket-go">QR ›</span>
+                      <button key={t.code} className="tart-btn" aria-label={`${t.name}のQRを見る`} onClick={() => setShowing(t)}>
+                        <TicketArt name={t.name} date={t.gift_date} style={t.style} stub={<span className="tart-stub-t">QR ›</span>} />
                       </button>
                     ))}
                   </div>

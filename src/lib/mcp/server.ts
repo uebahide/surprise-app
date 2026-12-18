@@ -12,6 +12,7 @@ const cardSchema = z.object({
   code: z.string().optional().describe("ギフトコード"),
   pin: z.string().optional().describe("PIN・セキュリティコード"),
   url: z.string().optional().describe("受け取りリンク（https://…）"),
+  style: z.enum(["a", "b", "c", "d", "e", "f", "g"]).optional().describe("QRチケットのデザイン。a 半券 / b 映画チケット / c パステル / d レトロ回数券 / e クリスマス / f シンプル / g ゴールド（高級）。省略すると 12/24・25 は e、それ以外は a"),
   ticket: z.boolean().optional().describe("true で QRチケットにする（brand がチケット名。例: 肩もみ券）。扉を開けると受け取る人の『わたしのチケット』に入り、会ったときに贈る人が QR を読んで使用済みにする。amount/code/pin/url は使わない"),
 });
 
@@ -45,7 +46,7 @@ function view(g: Gift, show: boolean) {
     date: g.date, emoji: g.emoji, title: g.title, message: g.message,
     opened: !!g.opened_at, opened_at: g.opened_at, active: g.active,
     cards: g.cards.map((c) => ({
-      ...(c.ticket ? { ticket: true } : {}),
+      ...(c.ticket ? { ticket: true, ...(c.style ? { style: c.style } : {}) } : {}),
       brand: c.brand, amount: c.amount,
       code: show ? c.code : mask(c.code), pin: show ? c.pin : mask(c.pin),
       url: c.url ? (show ? c.url : "（設定済み）") : "", hasImage: !!c.image,
@@ -115,7 +116,7 @@ export const mcpHandler = createMcpHandler(
               patch.cards = input.cards.map((x) => {
                 const code = x.code ?? "";
                 const same = old.find((o) => o.brand === x.brand && (o.code ?? "") === code);
-                if (x.ticket) return newTicket(x.brand);
+                if (x.ticket) return newTicket(x.brand, x.style);
                 return { ...newCard(x.brand), amount: x.amount ?? "", code, pin: x.pin ?? "", url: x.url ?? "", image: same?.image ?? "" };
               });
             }

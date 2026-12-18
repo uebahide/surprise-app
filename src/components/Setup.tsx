@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DoorMonth, Reveal, useToast, type ShownGift } from "./doors";
+import { TicketArt } from "./TicketArt";
+import { TICKET_STYLES, ticketStyle } from "@/lib/ticketStyles";
 import { BRANDS, COLORS, GIFT_EMOJIS, brandOf, fitImage, newCard, newTicket, safeUrl, todayIn } from "@/lib/gifts";
 import { checkLock, makeLock } from "@/lib/lock";
 import { decemberPlan } from "@/lib/plan";
@@ -284,6 +286,15 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
               <span className="ticket-tag">🎟️ QRチケット</span>
               <input className="field" style={{ flex: 1 }} placeholder="チケットの名前（例：肩もみ券）" aria-label="チケットの名前" value={c.brand} onChange={(e) => setCard(c.id, { brand: e.target.value })} />
               <button className="xbtn" aria-label="チケットを外す" onClick={() => set((g) => ({ ...g, cards: g.cards.filter((y) => y.id !== c.id) }))}>×</button>
+            </div>
+            <span className="label">デザイン</span>
+            <div className="tstyles" role="group" aria-label="チケットのデザイン">
+              {TICKET_STYLES.map((s) => (
+                <button key={s.id} type="button" aria-pressed={ticketStyle(c.style, date) === s.id} onClick={() => setCard(c.id, { style: s.id })}>
+                  <TicketArt name={c.brand} date={date} style={s.id} />
+                  {s.name}
+                </button>
+              ))}
             </div>
             <span className="status">開けると受け取る人の「わたしのチケット」に入ります。会ったときにその QR をスマホのカメラで読んで「使用済み」にすると、相手の一覧から消えます。</span>
           </div>

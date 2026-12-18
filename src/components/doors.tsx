@@ -6,6 +6,7 @@ import { brandOf, safeUrl, ymd } from "@/lib/gifts";
 import type { GiftCard } from "@/lib/types";
 import { specialDay } from "@/lib/holidays";
 import { Deco } from "./deco";
+import { TicketArt } from "./TicketArt";
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -95,7 +96,7 @@ export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉�
         <div className="gbig">{g.emoji}</div>
         <h2>{g.title || "サプライズギフト"}</h2>
         {g.message && <p className="gmsg">{g.message}</p>}
-        {g.cards.map((c) => <CardView key={c.id} c={c} toast={toast} />)}
+        {g.cards.map((c) => <CardView key={c.id} c={c} toast={toast} date={g.date} />)}
         <button className="btn primary" onClick={onClose} autoFocus>{preview ? "プレビューを閉じる" : closeLabel}</button>
       </div>
     </div>
@@ -110,11 +111,11 @@ export function Confetti({ n = 28 }: { n?: number }) {
   );
 }
 
-function CardView({ c, toast }: { c: GiftCard; toast: (m: string) => void }) {
+function CardView({ c, toast, date }: { c: GiftCard; toast: (m: string) => void; date: string }) {
   if (c.ticket) {
     return (
-      <div className="gcard ticketcard">
-        <div className="gcard-top"><span className="gcard-ic">🎟️</span><b>{c.brand || "チケット"}</b></div>
+      <div className="tcard-reveal">
+        <TicketArt name={c.brand} date={date} style={c.style} />
         <span className="status">「わたしのチケット」に入りました。使いたいときに QR を見せてね</span>
       </div>
     );
