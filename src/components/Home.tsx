@@ -41,7 +41,10 @@ export default function Home({ calendars, stats, email, loadError }: Props) {
     <div className="wrap">
       <header className="top">
         <div className="brand"><h1>サプライズカレンダー</h1></div>
-        <button className="btn sm ghost" onClick={signOut} title={email}>ログアウト</button>
+        <div className="row">
+          <Link className="btn sm" href="/tickets">🎟️ チケット</Link>
+          <button className="btn sm ghost" onClick={signOut} title={email}>ログアウト</button>
+        </div>
       </header>
 
       {loadError && <p className="banner err">読み込めませんでした：{loadError}</p>}

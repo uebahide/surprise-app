@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Confetti, DoorMonth, Reveal, useToast, type ShownGift } from "./doors";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Confetti, DoorMonth, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
-import type { RecipientCalendar, RecipientGift } from "@/lib/types";
+import type { RecipientCalendar, RecipientGift, RecipientTicket } from "@/lib/types";
 
 const OPEN_MS = 700;
 const NEWS_KEY = "surprise:news:first-visit";
@@ -18,6 +18,27 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   const [shown, setShown] = useState<ShownGift | null>(null);
   const [toastEl, toast] = useToast();
   const [news, setNews] = useState(false);
+  const [tickets, setTickets] = useState<RecipientTicket[]>([]);
+  const [wallet, setWallet] = useState(false);
+  const [showing, setShowing] = useState<RecipientTicket | null>(null);
+
+  // 未使用のチケットだけが届く。使用済みにされたものは次に読み込んだときに消える
+  const loadTickets = useCallback(async () => {
+    const { data, error } = await supabase.rpc("recipient_tickets", { p_token: token });
+    if (!error && Array.isArray(data)) {
+      const list = data as RecipientTicket[];
+      setTickets(list);
+      setShowing((s) => (s && !list.some((t) => t.code === s.code) ? null : s));
+    }
+  }, [supabase, token]);
+  useEffect(() => {
+    loadTickets();
+    const onFocus = () => { if (document.visibilityState === "visible") loadTickets(); };
+    document.addEventListener("visibilitychange", onFocus);
+    // QR を見せている間に使用済みにされたら、画面からも消えるように少しずつ確かめる
+    const t = setInterval(loadTickets, 5000);
+    return () => { document.removeEventListener("visibilitychange", onFocus); clearInterval(t); };
+  }, [loadTickets]);
 
   useEffect(() => {
     try { if (!localStorage.getItem(`${NEWS_KEY}:${token}`)) setNews(true); } catch {}
@@ -52,6 +73,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       setCal((c) => ({ ...c, gifts: c.gifts.map((x) => (x.date === date ? opened : x)) }));
       setOpening(null);
       setShown(opened);
+      if (opened.cards.some((c) => c.ticket)) loadTickets();
     }, Math.max(0, OPEN_MS - (Date.now() - started)));
   }
 
@@ -68,6 +90,9 @@ export default function Recipient({ token, initial }: { token: string; initial: 
         <p className="gnote">
           {waiting > 0 ? <>開けられるドアが <b>{waiting}</b> つあります 🎀</> : next ? <>次のドアが開くまで、もう少し待っててね</> : cal.gifts.length ? "用意されたギフトはすべて開けました" : "まだギフトが入っていません"}
         </p>
+        {tickets.length > 0 && (
+          <button className="btn wallet-btn" onClick={() => setWallet(true)}>🎟️ わたしのチケット <b>{tickets.length}</b></button>
+        )}
         <DoorMonth
           today={today}
           info={(d) => { const g = byDate.get(d); return { has: !!g, opened: !!g?.opened, locked: !!g && !g.opened && !g.ready, emoji: g?.opened ? g.emoji : undefined }; }}
@@ -78,6 +103,38 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       </article>
 
       {shown && <Reveal g={shown} onClose={() => setShown(null)} toast={toast} closeLabel="ありがとう！" />}
+
+      {wallet && (
+        <div className="gover" role="dialog" aria-modal="true" aria-label="わたしのチケット" onClick={() => { setWallet(false); setShowing(null); }} style={{ "--c": cal.color } as React.CSSProperties}>
+          <div className="gpop" onClick={(e) => e.stopPropagation()}>
+            {showing ? (
+              <>
+                <span className="gdate">{+showing.gift_date.slice(5, 7)}月{+showing.gift_date.slice(8)}日のチケット</span>
+                <h2>{showing.emoji} {showing.name}</h2>
+                <Qr text={`${location.origin}/t/${showing.code}`} />
+                <p className="gmsg" style={{ textAlign: "center" }}>使うときにこの QR を見せてね。読み取って使用済みになると、一覧から消えます。</p>
+                <button className="btn primary" onClick={() => setShowing(null)} autoFocus>← 一覧にもどる</button>
+              </>
+            ) : (
+              <>
+                <span className="gdate">わたしのチケット</span>
+                {tickets.length ? (
+                  <div className="tlist">
+                    {tickets.map((t) => (
+                      <button key={t.code} className="tticket" onClick={() => setShowing(t)}>
+                        <span className="tticket-ic">{t.emoji}</span>
+                        <span><b>{t.name}</b><small>{+t.gift_date.slice(5, 7)}月{+t.gift_date.slice(8)}日のドアから</small></span>
+                        <span className="tticket-go">QR ›</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : <p className="gmsg" style={{ textAlign: "center" }}>使えるチケットはもうありません</p>}
+                <button className="btn primary" onClick={() => setWallet(false)} autoFocus>閉じる</button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
 
       {news && (
         <div className="gover" role="dialog" aria-modal="true" aria-label="お知らせ" onClick={closeNews} style={{ "--c": cal.color } as React.CSSProperties}>

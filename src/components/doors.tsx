@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import QRCode from "qrcode";
 import { brandOf, safeUrl, ymd } from "@/lib/gifts";
 import type { GiftCard } from "@/lib/types";
 
@@ -105,6 +106,14 @@ export function Confetti({ n = 28 }: { n?: number }) {
 }
 
 function CardView({ c, toast }: { c: GiftCard; toast: (m: string) => void }) {
+  if (c.ticket) {
+    return (
+      <div className="gcard ticketcard">
+        <div className="gcard-top"><span className="gcard-ic">🎟️</span><b>{c.brand || "チケット"}</b></div>
+        <span className="status">「わたしのチケット」に入りました。使いたいときに QR を見せてね</span>
+      </div>
+    );
+  }
   const b = brandOf(c.brand);
   const url = safeUrl(c.url);
   const copy = async (v: string, what: string) => {
@@ -139,4 +148,15 @@ export function useToast() {
   }, [msg]);
   const el = msg ? <div className="toast" role="status">{msg}</div> : null;
   return [el, setMsg as (m: string) => void] as const;
+}
+
+/** QR コード（SVG）。読み取りやすいように白地・余白つき */
+export function Qr({ text, size = 220 }: { text: string; size?: number }) {
+  const [svg, setSvg] = useState("");
+  useEffect(() => {
+    let live = true;
+    QRCode.toString(text, { type: "svg", margin: 2, errorCorrectionLevel: "M" }).then((s) => live && setSvg(s)).catch(() => live && setSvg(""));
+    return () => { live = false; };
+  }, [text]);
+  return <div className="qr" style={{ width: size, height: size }} role="img" aria-label="チケットの QR コード" dangerouslySetInnerHTML={{ __html: svg }} />;
 }
