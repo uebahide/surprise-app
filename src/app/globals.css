@@ -398,3 +398,26 @@ img{max-width:100%}
 .tuse{align-items:center;text-align:center;position:relative;overflow:hidden}
 .tuse .btn.big{font-size:1.1rem;padding:12px 22px}
 .tstamp{font-family:var(--display);font-size:1.6rem;font-weight:900;color:var(--danger);border:3px solid var(--danger);border-radius:10px;padding:2px 16px;transform:rotate(-8deg)}
+
+/* 特別な日の扉（クリスマス・お正月など） */
+.door.sp .leaf::before,.door.sp .leaf::after{display:none}
+.door.sp .deco{position:absolute;left:47%;top:61%;width:62%;transform:translate(-50%,-50%);pointer-events:none}
+.door.sp .knob{right:8%;width:11%}
+.door.sp-xmaseve{--d:#b3242f}
+.door.sp-xmaseve .leaf{background:linear-gradient(160deg,#d33a44,#9c1d28);box-shadow:inset 0 0 0 2px #f1cf6b,0 3px 0 #6e121b}
+.door.sp-xmas{--d:#1f6b4a}
+.door.sp-xmas .leaf{background:linear-gradient(160deg,#2e8a5f,#16523a);box-shadow:inset 0 0 0 2px #f1cf6b,0 3px 0 #0e3826}
+.door.sp-xmas .leaf,.door.sp-xmaseve .leaf{background-image:radial-gradient(circle at 20% 12%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 75% 20%,#fff 0 1px,transparent 1.5px),radial-gradient(circle at 40% 30%,#fff 0 .8px,transparent 1.3px),var(--bg-door)}
+.door.sp-xmas{--bg-door:linear-gradient(160deg,#2e8a5f,#16523a)}
+.door.sp-xmaseve{--bg-door:linear-gradient(160deg,#d33a44,#9c1d28)}
+.door.sp-nye{--d:#1d2552}
+.door.sp-nye .leaf{background:linear-gradient(170deg,#2c3a7a,#141a3d);box-shadow:inset 0 0 0 2px #d8b75a,0 3px 0 #0b0f26}
+.door.sp-newyear{--d:#fbf5ea}
+.door.sp-newyear .leaf{background:linear-gradient(170deg,#fffdf8,#f3e7d0);box-shadow:inset 0 0 0 2px #c9a04a,inset 0 0 0 4px #fffdf8,inset 0 0 0 5px #d7263d,0 3px 0 #b99554}
+.door.sp-newyear .num{color:#c21f35;text-shadow:none}
+.door.sp-valentine{--d:#d6336c}
+.door.sp-valentine .leaf{background:linear-gradient(160deg,#ff6b9a,#c2185b);box-shadow:inset 0 0 0 2px #ffd3e2,0 3px 0 #8a0f40}
+.door.sp-whiteday{--d:#8fb8e6}
+.door.sp-whiteday .leaf{background:linear-gradient(160deg,#bcd8f5,#7aa7dc);box-shadow:inset 0 0 0 2px #fff,0 3px 0 #557fb3}
+.door.sp-halloween{--d:#2b2233}
+.door.sp-halloween .leaf{background:linear-gradient(160deg,#3d3049,#1c1522);box-shadow:inset 0 0 0 2px #f08a24,0 3px 0 #0e0a12}
