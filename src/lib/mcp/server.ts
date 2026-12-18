@@ -150,13 +150,12 @@ export const mcpHandler = createMcpHandler(
 
     server.registerTool(
       "delete_gift",
-      { title: "ギフトを外す", description: "指定した日のギフトを外す。開封済みのギフトは外せない。", inputSchema: z.object({ calendar: calendarArg, date: DATE }) },
+      { title: "ギフトを外す", description: "指定した日のギフトを外す。開封済みのギフトも外せる（受け取る人のカレンダーからも消え、元に戻せない）。", inputSchema: z.object({ calendar: calendarArg, date: DATE }) },
       async ({ calendar, date }) => {
         try {
           const c = pick(await listCalendars(), calendar);
           const g = (await listGifts(c.id)).find((x) => x.date === date);
           if (!g) return ok({ date, result: "その日にはギフトがありません" });
-          if (g.opened_at) return ok({ date, result: "開封済みなので外せません" });
           const { error } = await db().from("gifts").delete().eq("id", g.id).eq("user_id", owner());
           return ok({ date, result: error ? `失敗: ${error.message}` : "外しました" });
         } catch (e) { return fail((e as Error).message); }
