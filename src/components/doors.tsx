@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { brandOf, safeUrl, ymd } from "@/lib/gifts";
 import type { GiftCard } from "@/lib/types";
+import { specialDay } from "@/lib/holidays";
+import { Deco } from "./deco";
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -43,7 +45,9 @@ export function DoorMonth({ today, info, onTap, selected, setup = false, opening
           if (!date) return <span key={`b${i}`} />;
           const d = +date.slice(8);
           const x = info(date);
+          const sp = x.has ? specialDay(date) : null;
           const cls = [
+            sp ? `sp sp-${sp.key}` : "",
             "door", x.has ? "has" : "empty",
             x.has && x.locked && !setup ? "locked" : "",
             x.opened || opening === date ? "opened" : "",
@@ -53,11 +57,12 @@ export function DoorMonth({ today, info, onTap, selected, setup = false, opening
             setup && x.off ? "off" : "",
             `t${d % 4}`,
           ].join(" ");
-          const label = `${ym.m}月${d}日${x.has ? (x.opened ? "（開けた）" : x.off ? "（オフ）" : x.locked ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
+          const label = `${ym.m}月${d}日${sp ? `・${sp.name}` : ""}${x.has ? (x.opened ? "（開けた）" : x.off ? "（オフ）" : x.locked ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
           return (
             <button key={date} className={cls} onClick={() => onTap(date)} aria-label={label} aria-pressed={setup ? selected === date : undefined}>
               <span className="behind">{x.has ? (x.opened || setup ? x.emoji : "✨") : ""}</span>
               <span className="leaf">
+                {sp && <Deco k={sp.key} />}
                 <span className="num">{d}</span>
                 <span className="knob" />
                 {x.has && !x.opened && <span className="bow">{x.locked && !setup ? "🔒" : "🎀"}</span>}
