@@ -128,7 +128,7 @@ export function BoxChoices({ cur, color, today, onPick, busy }: { cur?: string; 
     <div className="boxpick">
       {BOX_STYLES.map((b) => (
         <button key={b.id} type="button" className="boxpick-item" aria-pressed={now === b.id} disabled={busy} onClick={() => onPick(b.id)}>
-          <div className="boxpick-mini" style={{ "--c": color } as React.CSSProperties} aria-hidden>
+          <div className="boxpick-mini" style={{ "--c": color } as React.CSSProperties} aria-hidden inert>
             <TreatBox today={`${ym}08`} info={info} onTap={() => {}} style={b.id} title=" " fixed />
           </div>
           <b>{b.name}</b>
