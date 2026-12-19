@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Confetti, DoorMonth, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { TicketArt } from "./TicketArt";
 import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
+import { Gate, isGate, type GateKind } from "./gates";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
 import type { RecipientCalendar, RecipientGift, RecipientSecret, RecipientTicket } from "@/lib/types";
@@ -23,8 +24,8 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   const [tickets, setTickets] = useState<RecipientTicket[]>([]);
   const [wallet, setWallet] = useState(false);
   const [showing, setShowing] = useState<RecipientTicket | null>(null);
-  const [scratch, setScratch] = useState(false);
-  const [gate, setGate] = useState<{ kind: "ribbon" | "quiz"; date: string; q: string; hint: string } | null>(null);
+  const [scratch, setScratch] = useState<boolean | "frost">(false);
+  const [gate, setGate] = useState<{ kind: GateKind | "quiz"; date: string; q: string; hint: string } | null>(null);
   const [secretShown, setSecretShown] = useState<ShownGift | null>(null);
 
   // 扉を開けたら、写真のピースとひみつの扉の状態を読み直す（新しいピースはこのとき初めて届く）
@@ -71,14 +72,14 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       toast(openHint(date, today));
       return;
     }
-    if (g.reveal === "ribbon" || g.reveal === "quiz") {
+    if (g.reveal === "quiz" || isGate(g.reveal)) {
       setGate({ kind: g.reveal, date, q: g.quiz?.q ?? "", hint: g.quiz?.hint ?? "" });
       return;
     }
-    await open(date, undefined, g.reveal === "scratch");
+    await open(date, undefined, g.reveal === "frost" ? "frost" : g.reveal === "scratch");
   }
 
-  async function open(date: string, answer?: string, withScratch = false): Promise<"ok" | "wrong" | "error"> {
+  async function open(date: string, answer?: string, withScratch: boolean | "frost" = false): Promise<"ok" | "wrong" | "error"> {
     setOpening(date);
     const started = Date.now();
     const { data, error } = await supabase.rpc("open_gift", answer === undefined ? { p_token: token, p_date: date } : { p_token: token, p_date: date, p_answer: answer });
@@ -144,6 +145,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       {shown && <Reveal g={shown} scratch={scratch} onClose={() => { setShown(null); setScratch(false); }} toast={toast} closeLabel="ありがとう！" />}
       {secretShown && <Reveal g={secretShown} secret label="ひみつの扉" onClose={() => setSecretShown(null)} toast={toast} closeLabel="ありがとう！" />}
       {gate?.kind === "ribbon" && <RibbonGate date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
+      {gate && gate.kind !== "ribbon" && gate.kind !== "quiz" && <Gate kind={gate.kind} date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
       {gate?.kind === "quiz" && <QuizGate date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => open(gate.date, a)} />}
 
       {wallet && (

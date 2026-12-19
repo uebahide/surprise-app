@@ -11,6 +11,7 @@ import { decemberPlan } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/client";
 import type { Calendar, Gift, GiftCard, Quiz, Reveal as RevealKind, Secret } from "@/lib/types";
 import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
+import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
 
 const SAVE_DELAY = 600;
@@ -438,8 +439,16 @@ function OpenStyle({ gift, set }: { gift: Gift; set: (fn: (g: Gift) => Gift) => 
     <div className="openstyle">
       <span className="label">開け方</span>
       <div className="choices" role="group" aria-label="開け方">
-        {REVEALS.map((r) => (
+        {REVEALS.filter((r) => !r.game).map((r) => (
           <button key={r.id || "plain"} type="button" aria-pressed={reveal === r.id} onClick={() => set((g) => ({ ...g, reveal: r.id }))}>
+            <b>{r.name}</b><small>{r.note}</small>
+          </button>
+        ))}
+      </div>
+      <span className="label">ミニゲーム（クリアしたら開く）</span>
+      <div className="choices" role="group" aria-label="ミニゲーム">
+        {REVEALS.filter((r) => r.game).map((r) => (
+          <button key={r.id} type="button" aria-pressed={reveal === r.id} onClick={() => set((g) => ({ ...g, reveal: r.id }))}>
             <b>{r.name}</b><small>{r.note}</small>
           </button>
         ))}
@@ -467,8 +476,9 @@ function OpenStyle({ gift, set }: { gift: Gift; set: (fn: (g: Gift) => Gift) => 
 
 /** 準備画面のプレビュー：開け方の演出もそのまま試せる（扉は開封済みにならない） */
 function PreviewFlow({ g, onClose, toast, secret = false }: { g: ShownGift & { reveal?: RevealKind; quiz?: Quiz | null }; onClose: () => void; toast: (m: string) => void; secret?: boolean }) {
-  const [stage, setStage] = useState<"gate" | "open">(g.reveal === "ribbon" || g.reveal === "quiz" ? "gate" : "open");
+  const [stage, setStage] = useState<"gate" | "open">(g.reveal === "quiz" || isGate(g.reveal) ? "gate" : "open");
   if (stage === "gate" && g.reveal === "ribbon") return <RibbonGate date={g.date} onCancel={onClose} onDone={() => setStage("open")} />;
+  if (stage === "gate" && isGate(g.reveal) && g.reveal !== "ribbon") return <Gate kind={g.reveal} date={g.date} onCancel={onClose} onDone={() => setStage("open")} />;
   if (stage === "gate" && g.reveal === "quiz") {
     const ans = g.quiz?.a ?? [];
     return (
@@ -480,7 +490,7 @@ function PreviewFlow({ g, onClose, toast, secret = false }: { g: ShownGift & { r
         }} />
     );
   }
-  return <Reveal g={g} preview scratch={g.reveal === "scratch"} secret={secret} label={secret ? "ひみつの扉" : undefined} onClose={onClose} toast={toast} />;
+  return <Reveal g={g} preview scratch={g.reveal === "frost" ? "frost" : g.reveal === "scratch"} secret={secret} label={secret ? "ひみつの扉" : undefined} onClose={onClose} toast={toast} />;
 }
 
 /** サーバーの surprise.norm_answer と同じそろえ方 */
