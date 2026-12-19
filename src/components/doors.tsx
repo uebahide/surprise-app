@@ -11,7 +11,7 @@ import { Falling, Scratch } from "./effects";
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
-export type DoorInfo = { has: boolean; opened: boolean; locked: boolean; emoji?: string; off?: boolean };
+export type DoorInfo = { has: boolean; opened: boolean; locked: boolean; emoji?: string; off?: boolean; mark?: string };
 
 /** 1か月分のドア。ドアの見た目だけを持ち、タップされたら onTap を呼ぶ */
 export function DoorMonth({ today, info, onTap, selected, setup = false, opening, shake }: {
@@ -57,9 +57,10 @@ export function DoorMonth({ today, info, onTap, selected, setup = false, opening
             shake === date ? "shake" : "",
             setup && selected === date ? "sel" : "",
             setup && x.off ? "off" : "",
+            setup && x.mark ? "marked" : "",
             `t${d % 4}`,
           ].join(" ");
-          const label = `${ym.m}月${d}日${sp ? `・${sp.name}` : ""}${x.has ? (x.opened ? "（開けた）" : x.off ? "（オフ）" : x.locked ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
+          const label = `${ym.m}月${d}日${sp ? `・${sp.name}` : ""}${setup && x.mark ? `・${x.mark}` : ""}${x.has ? (x.opened ? "（開けた）" : x.off ? "（オフ）" : x.locked ? "（まだ開けられない）" : "（ギフトあり）") : ""}`;
           return (
             <button key={date} className={cls} onClick={() => onTap(date)} aria-label={label} aria-pressed={setup ? selected === date : undefined}>
               <span className="behind">{x.has ? (x.opened || setup ? x.emoji : "✨") : ""}</span>
@@ -70,6 +71,7 @@ export function DoorMonth({ today, info, onTap, selected, setup = false, opening
                 {x.has && !x.opened && <span className="bow">{x.locked && !setup ? "🔒" : "🎀"}</span>}
                 {setup && x.has && <span className="peek">{x.emoji}</span>}
               </span>
+              {setup && x.mark && <span className="omark" aria-hidden>★</span>}
             </button>
           );
         })}

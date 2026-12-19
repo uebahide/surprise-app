@@ -13,18 +13,19 @@ import type { Calendar, Gift, GiftCard, Quiz, Reveal as RevealKind, Secret } fro
 import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
 import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
+import { REMIND_DAYS, daysLabel, specialDays, type OshiLite, type SpecialDay } from "@/lib/oshiDates";
 
 const SAVE_DELAY = 600;
 
 /** 贈る人の準備画面。パスワードを外すと、日付ごとにギフトを入れられる */
-export default function Setup({ calendar, initialGifts }: { calendar: Calendar; initialGifts: Gift[] }) {
+export default function Setup({ calendar, initialGifts, oshis = [] }: { calendar: Calendar; initialGifts: Gift[]; oshis?: OshiLite[] }) {
   const [cal, setCal] = useState(calendar);
   const [unlocked, setUnlocked] = useState(false);
   const [toastEl, toast] = useToast();
   return (
     <>
       {unlocked ? (
-        <Workspace cal={cal} setCal={setCal} initialGifts={initialGifts} toast={toast} />
+        <Workspace cal={cal} setCal={setCal} initialGifts={initialGifts} oshis={oshis} toast={toast} />
       ) : (
         <LockGate cal={cal} setCal={setCal} onUnlock={() => setUnlocked(true)} toast={toast} />
       )}
@@ -33,7 +34,7 @@ export default function Setup({ calendar, initialGifts }: { calendar: Calendar; 
   );
 }
 
-function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal: React.Dispatch<React.SetStateAction<Calendar>>; initialGifts: Gift[]; toast: (m: string) => void }) {
+function Workspace({ cal, setCal, initialGifts, oshis, toast }: { cal: Calendar; setCal: React.Dispatch<React.SetStateAction<Calendar>>; initialGifts: Gift[]; oshis: OshiLite[]; toast: (m: string) => void }) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const today = todayIn(cal.timezone);
@@ -86,11 +87,21 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
     }
   }
 
-  async function create(date: string) {
-    const { data, error } = await supabase.from("gifts").insert({ calendar_id: cal.id, date }).select().single();
+  async function create(date: string, init: Partial<Gift> = {}) {
+    const { data, error } = await supabase.from("gifts").insert({ ...init, calendar_id: cal.id, date }).select().single();
     if (error || !data) return toast("ギフトを入れられませんでした");
     setGifts((l) => [...l, data as Gift]);
   }
+
+  // 推しノートの誕生日・記念日（1年先まで）
+  const oshi = oshis.find((o) => o.id === cal.oshi_id) ?? null;
+  const special = useMemo(() => (oshi ? specialDays(oshi, today) : []), [oshi, today]);
+  const specialBy = new Map<string, SpecialDay>();
+  for (const sp of special) if (!specialBy.has(sp.date)) specialBy.set(sp.date, sp);
+  const makeSpecial = async (sp: SpecialDay) => {
+    await create(sp.date, { emoji: sp.kind === "birthday" ? "🎂" : "💐", title: sp.sub ? `${sp.label}（${sp.sub}）` : sp.label });
+    setSelected(sp.date);
+  };
 
   async function remove(g: Gift) {
     const { error } = await supabase.from("gifts").delete().eq("id", g.id);
@@ -145,6 +156,19 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
             <input className="field" value={cal.recipient_name} placeholder="名前" style={{ width: "9em" }}
               onChange={(e) => setCal({ ...cal, recipient_name: e.target.value })} onBlur={(e) => saveMeta({ recipient_name: e.target.value })} />
           </label>
+          {oshis.length > 0 && (
+            <label className="row" style={{ gap: 6 }}>
+              <span className="label">推しノート</span>
+              <select className="field" value={cal.oshi_id ?? ""} aria-label="推しノートの推しと連携" style={{ width: "auto" }}
+                onChange={(e) => {
+                  const o = oshis.find((x) => x.id === e.target.value);
+                  saveMeta({ oshi_id: o?.id ?? null, ...(o && !cal.recipient_name ? { recipient_name: o.name } : {}) });
+                }}>
+                <option value="">連携しない</option>
+                {oshis.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
+              </select>
+            </label>
+          )}
           <div className="swatches left">
             {COLORS.map((c) => <button key={c} className="sw" style={{ "--s": c } as React.CSSProperties} aria-label={`色 ${c}`} aria-pressed={cal.color === c} onClick={() => saveMeta({ color: c })} />)}
           </div>
@@ -161,6 +185,8 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
 
       <p className="gnote">日付をタップして、その日のドアの向こうに入れるギフトを書きます。ドアはその日になったら開けられます。一度開けたドアのギフトは変更できません。</p>
 
+      {oshi && <SpecialList oshi={oshi} list={special} has={(d) => byDate.has(d)} onMake={makeSpecial} onPick={setSelected} />}
+
       {planCount > 0 && <PlanButton count={planCount} onAdd={addPlan} />}
 
       {(pastOn.length > 0 || pastOff.length > 0) && (
@@ -174,11 +200,11 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
         today={today}
         setup
         selected={selected}
-        info={(d) => { const g = byDate.get(d); return { has: !!g, opened: !!g?.opened_at, locked: false, emoji: g?.emoji, off: !!g && !g.active && !g.opened_at }; }}
+        info={(d) => { const g = byDate.get(d); const sp = specialBy.get(d); return { has: !!g, opened: !!g?.opened_at, locked: false, emoji: g?.emoji, off: !!g && !g.active && !g.opened_at, mark: sp && `${sp.label}${sp.sub ? `・${sp.sub}` : ""}` }; }}
         onTap={setSelected}
       />
 
-      <Editor key={selected} date={selected} gift={byDate.get(selected)} create={create} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
+      <Editor key={selected} date={selected} gift={byDate.get(selected)} special={specialBy.get(selected)} create={(d) => { const sp = specialBy.get(d); return sp ? makeSpecial(sp) : create(d); }} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
 
       <Extras cal={cal} gifts={gifts} saveMeta={saveMeta} toast={toast} />
 
@@ -232,6 +258,45 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
   );
 }
 
+/** 推しノートから読んだ特別な日。近いのに扉が空なら目立たせる */
+function SpecialList({ oshi, list, has, onMake, onPick }: { oshi: OshiLite; list: SpecialDay[]; has: (d: string) => boolean; onMake: (sp: SpecialDay) => void; onPick: (d: string) => void }) {
+  const [all, setAll] = useState(false);
+  const missing = list.filter((sp) => sp.days <= REMIND_DAYS && !has(sp.date));
+  const shown = all ? list : list.slice(0, 4);
+  return (
+    <section className="gsec special">
+      {missing.map((sp) => (
+        <div key={sp.date} className="special-alert" role="status">
+          <span><b>{daysLabel(sp.days)}</b>で{oshi.name}の{sp.label}{sp.sub && sp.kind === "date" ? `（${sp.sub}）` : ""}。扉がまだ空です</span>
+          <button className="btn sm primary" onClick={() => onMake(sp)}>扉をつくる</button>
+        </div>
+      ))}
+      <h3 className="gsub">{oshi.name}の特別な日 <span className="status">推しノートから</span></h3>
+      {list.length === 0 ? (
+        <p className="status">推しノートに誕生日や記念日が入っていません。推しノートで入れると、ここに出てきます。</p>
+      ) : (
+        <ul className="special-list">
+          {shown.map((sp) => {
+            const [, mm, dd] = sp.date.split("-").map(Number);
+            const ok = has(sp.date);
+            return (
+              <li key={sp.date + sp.label}>
+                <button className="special-day" onClick={() => onPick(sp.date)}>
+                  <span className="sd-date">{sp.date.slice(0, 4)}.{mm}.{dd}</span>
+                  <span className="sd-name"><b>{sp.label}</b>{sp.sub && <small> {sp.sub}</small>}</span>
+                  <span className={`sd-left${sp.days <= REMIND_DAYS ? " soon" : ""}`}>{daysLabel(sp.days)}</span>
+                </button>
+                {ok ? <span className="sd-ok">扉あり</span> : <button className="btn sm" onClick={() => onMake(sp)}>扉をつくる</button>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {list.length > 4 && <button className="btn sm ghost" style={{ alignSelf: "flex-start" }} onClick={() => setAll(!all)}>{all ? "近いものだけ" : `1年分を見る（${list.length}）`}</button>}
+    </section>
+  );
+}
+
 function PlanButton({ count, onAdd }: { count: number; onAdd: () => void }) {
   const [confirm, setConfirm] = useState(false);
   return (
@@ -251,8 +316,8 @@ function PlanButton({ count, onAdd }: { count: number; onAdd: () => void }) {
   );
 }
 
-function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview, savePhotos }: {
-  savePhotos: (id: string, photos: string[]) => void;
+function Editor({ date, gift, special, create, remove, edit, setActive, toast, onPreview, savePhotos }: {
+  savePhotos: (id: string, photos: string[]) => void; special?: SpecialDay;
   date: string; gift: Gift | undefined;
   create: (date: string) => void; remove: (g: Gift) => void;
   setActive: (ids: string[], active: boolean) => void;
@@ -260,7 +325,7 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview,
   toast: (m: string) => void; onPreview: (g: Gift) => void;
 }) {
   const [, m, d] = date.split("-").map(Number);
-  const head = `${m}月${d}日のドア`;
+  const head = `${m}月${d}日のドア${special ? `・${special.label}` : ""}`;
 
   if (!gift) {
     return (

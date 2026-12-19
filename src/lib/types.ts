@@ -57,6 +57,7 @@ export type Calendar = {
   puzzle?: Puzzle | null;
   secret?: Secret | null;
   secret_opened_at?: string | null;
+  oshi_id?: string | null; // 推しノートの推し。誕生日・記念日をそこから読む
 };
 
 /** 受け取る人に見えるギフト。開けるまで中身は届かない */

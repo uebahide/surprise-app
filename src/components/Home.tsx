@@ -5,12 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useToast } from "./doors";
 import { COLORS } from "@/lib/gifts";
+import { daysLabel } from "@/lib/oshiDates";
 import { createClient } from "@/lib/supabase/client";
 import type { Calendar } from "@/lib/types";
 
-type Props = { calendars: Calendar[]; stats: Record<string, { gifts: number; opened: number }>; email: string; loadError: string | null };
+type Props = { calendars: Calendar[]; stats: Record<string, { gifts: number; opened: number }>; alerts?: Record<string, { text: string; days: number }[]>; email: string; loadError: string | null };
 
-export default function Home({ calendars, stats, email, loadError }: Props) {
+export default function Home({ calendars, stats, alerts = {}, email, loadError }: Props) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const [name, setName] = useState("");
@@ -59,6 +60,9 @@ export default function Home({ calendars, stats, email, loadError }: Props) {
                 <h3>{c.title || "サプライズカレンダー"}</h3>
                 <div className="rel">{c.recipient_name ? `${c.recipient_name}へ` : ""}</div>
                 <div className="bd">ギフト {s.gifts} ・ 開封済み {s.opened}</div>
+                {(alerts[c.id] ?? []).map((a) => (
+                  <div key={a.text + a.days} className="special-alert sm-alert"><b>{daysLabel(a.days)}</b>で{a.text}。扉がまだ空です</div>
+                ))}
               </Link>
             );
           })}
