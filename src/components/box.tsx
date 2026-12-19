@@ -88,3 +88,23 @@ export function TreatBox({ today, info, onTap, opening, shake, title, style = "m
     </div>
   );
 }
+
+/** 4つの見た目を小さな見本つきで並べる（設定画面と、受け取る人が自分で選ぶときの両方で使う） */
+export function BoxChoices({ cur, color, today, onPick, busy }: { cur?: string; color?: string; today: string; onPick: (id: BoxStyle) => void; busy?: boolean }) {
+  const now = BOX_STYLES.some((b) => b.id === cur) ? cur : "mix";
+  const ym = today.slice(0, 8);
+  const info = (d: string) => { const n = +d.slice(8); return { has: n % 5 !== 4, opened: n === 1 || n === 2, locked: false, emoji: n === 1 ? "💌" : "🍫" }; };
+  return (
+    <div className="boxpick">
+      {BOX_STYLES.map((b) => (
+        <button key={b.id} type="button" className="boxpick-item" aria-pressed={now === b.id} disabled={busy} onClick={() => onPick(b.id)}>
+          <div className="boxpick-mini" style={{ "--c": color } as React.CSSProperties} aria-hidden>
+            <TreatBox today={`${ym}08`} info={info} onTap={() => {}} style={b.id} title=" " fixed />
+          </div>
+          <b>{b.name}</b>
+          <span className="status">{b.desc}</span>
+        </button>
+      ))}
+    </div>
+  );
+}

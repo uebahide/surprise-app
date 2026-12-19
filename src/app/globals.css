@@ -983,3 +983,11 @@ body:has(.xmas){background:#0a2c20}
 .s-mix .twin.p1 .tnum{padding:6px 8px;font-size:clamp(.95rem,4.4vw,1.25rem)}
 .s-arch .tnum>span{font-size:clamp(.8rem,3.8vw,1.1rem)}
 .boxpick-mini .tbox-lid{display:none}
+
+/* 受け取る人が自分で箱の見た目を選ぶ */
+.boxpick-allow{margin-top:12px}
+.boxpick-open{display:block;margin:12px auto 0}
+.boxpick-pop{width:min(460px,100%);align-items:stretch}
+.boxpick-pop h2,.boxpick-pop .gmsg{text-align:center}
+.boxpick-pop .boxpick-item:disabled{opacity:.6}
+.boxpick-pop > .btn{justify-content:center;text-align:center}
