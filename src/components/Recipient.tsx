@@ -146,6 +146,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
         <TreatBox
           dates={cal.gifts.map((g) => g.date)}
           today={today}
+          style={cal.box_style}
           title={cal.recipient_name ? `${cal.recipient_name}へ` : undefined}
           info={(d) => { const g = byDate.get(d); return { opened: !!g?.opened, locked: !!g && !g.opened && !g.ready, emoji: g?.opened ? g.emoji : undefined }; }}
           onTap={tap}
