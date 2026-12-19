@@ -13,6 +13,7 @@ import type { Calendar, Gift, GiftCard, Quiz, Reveal as RevealKind, Secret } fro
 import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
 import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
+import { BOX_STYLES, TreatBox } from "./box";
 import { REMIND_DAYS, daysLabel, specialDays, type OshiLite, type SpecialDay } from "@/lib/oshiDates";
 
 const SAVE_DELAY = 600;
@@ -206,6 +207,8 @@ function Workspace({ cal, setCal, initialGifts, oshis, toast }: { cal: Calendar;
 
       <Editor key={selected} date={selected} gift={byDate.get(selected)} special={specialBy.get(selected)} create={(d) => { const sp = specialBy.get(d); return sp ? makeSpecial(sp) : create(d); }} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
 
+      <BoxPicker cal={cal} today={today} saveMeta={saveMeta} />
+
       <Extras cal={cal} gifts={gifts} saveMeta={saveMeta} toast={toast} />
 
       <ChangePassword cal={cal} saveMeta={saveMeta} toast={toast} />
@@ -254,6 +257,31 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
       ) : (
         <button className="btn sm danger" onClick={() => setConfirm(true)}>この扉を消す</button>
       )}
+    </section>
+  );
+}
+
+/** 受け取る人の画面のお菓子箱の見た目。小さな見本で選ぶ */
+function BoxPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; saveMeta: (p: Partial<Calendar>) => void }) {
+  const cur = cal.box_style || "mix";
+  const [y, m] = today.split("-");
+  const sample = [3, 7, 12, 18, 21, 24, 9, 15].map((d) => `${y}-${m}-${String(d).padStart(2, "0")}`);
+  const info = (d: string) => ({ opened: d === sample[0] || d === sample[1], locked: false, emoji: d === sample[0] ? "💌" : "🍫" });
+  return (
+    <section className="gsec">
+      <h3 className="gsub">受け取る人の画面の見た目</h3>
+      <p className="status">開けられる日の扉が、お菓子のアドベントカレンダーの窓になります。</p>
+      <div className="boxpick">
+        {BOX_STYLES.map((b) => (
+          <button key={b.id} type="button" className="boxpick-item" aria-pressed={cur === b.id} onClick={() => saveMeta({ box_style: b.id })}>
+            <div className="boxpick-mini" style={{ "--c": cal.color } as React.CSSProperties} aria-hidden>
+              <TreatBox dates={sample} today={today} info={info} onTap={() => {}} style={b.id} title=" " />
+            </div>
+            <b>{b.name}</b>
+            <span className="status">{b.desc}</span>
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
