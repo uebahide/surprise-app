@@ -78,7 +78,7 @@ export function DoorMonth({ today, info, onTap, selected, setup = false, opening
   );
 }
 
-export type ShownGift = { date: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect };
+export type ShownGift = { date: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect; photos?: string[] };
 
 /** 開けたときに出てくるギフト。preview のときは準備画面からの見た目の確認 */
 export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉じる", scratch = false, label, secret = false }: {
@@ -102,10 +102,51 @@ export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉�
         <div className="gbig">{g.emoji}</div>
         <h2>{g.title || "サプライズギフト"}</h2>
         {g.message && <p className="gmsg">{g.message}</p>}
+        {!!g.photos?.length && <Photos list={g.photos} />}
         {g.cards.map((c) => <CardView key={c.id} c={c} toast={toast} date={g.date} />)}
         <button className="btn primary" onClick={onClose} autoFocus>{preview ? "プレビューを閉じる" : closeLabel}</button>
       </div>
     </div>
+  );
+}
+
+/** 手紙の下の写真。タップで大きく */
+function Photos({ list }: { list: string[] }) {
+  const [big, setBig] = useState<number | null>(null);
+  useEffect(() => {
+    if (big === null) return;
+    const k = (e: KeyboardEvent) => {
+      if (e.key === "ArrowRight") setBig((b) => (b === null ? b : (b + 1) % list.length));
+      if (e.key === "ArrowLeft") setBig((b) => (b === null ? b : (b + list.length - 1) % list.length));
+    };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [big, list.length]);
+  return (
+    <>
+      <div className={`gphotos n${list.length === 1 ? 1 : list.length % 2 === 0 && list.length < 6 ? 2 : 3}`}>
+        {list.map((src, i) => (
+          <button key={i} className="gphoto" onClick={() => setBig(i)} aria-label={`写真 ${i + 1} を大きく見る`}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} alt="" loading="lazy" />
+          </button>
+        ))}
+      </div>
+      {big !== null && (
+        <div className="glight" role="dialog" aria-label="写真" onClick={(e) => { e.stopPropagation(); setBig(null); }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={list[big]} alt={`写真 ${big + 1}`} />
+          {list.length > 1 && (
+            <div className="glight-nav" onClick={(e) => e.stopPropagation()}>
+              <button className="btn sm" onClick={() => setBig((big + list.length - 1) % list.length)} aria-label="前の写真">←</button>
+              <span>{big + 1} / {list.length}</span>
+              <button className="btn sm" onClick={() => setBig((big + 1) % list.length)} aria-label="次の写真">→</button>
+            </div>
+          )}
+          <span className="glight-x">タップで閉じる</span>
+        </div>
+      )}
+    </>
   );
 }
 

@@ -73,6 +73,19 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
     timers.current.set(id, setTimeout(() => flush(id), SAVE_DELAY));
   };
 
+  /** 写真は大きいので、文字の自動保存とは別にすぐ保存する */
+  async function savePhotos(id: string, photos: string[]) {
+    const before = latest.current.find((g) => g.id === id)?.photos ?? [];
+    setGifts((l) => l.map((g) => (g.id === id && !g.opened_at ? { ...g, photos } : g)));
+    setSaving((n) => n + 1);
+    const { error } = await supabase.from("gifts").update({ photos }).eq("id", id);
+    setSaving((n) => n - 1);
+    if (error) {
+      setGifts((l) => l.map((g) => (g.id === id ? { ...g, photos: before } : g)));
+      toast(error.message.includes("開けた") ? "このギフトはもう開けられたので、変更できません" : "写真を保存できませんでした。通信状態を確認してください");
+    }
+  }
+
   async function create(date: string) {
     const { data, error } = await supabase.from("gifts").insert({ calendar_id: cal.id, date }).select().single();
     if (error || !data) return toast("ギフトを入れられませんでした");
@@ -165,7 +178,7 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
         onTap={setSelected}
       />
 
-      <Editor key={selected} date={selected} gift={byDate.get(selected)} create={create} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} />
+      <Editor key={selected} date={selected} gift={byDate.get(selected)} create={create} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
 
       <Extras cal={cal} gifts={gifts} saveMeta={saveMeta} toast={toast} />
 
@@ -204,7 +217,7 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
       <p className="status">{new Date(gift.opened_at!).toLocaleString("ja-JP", { dateStyle: "medium", timeStyle: "short" })} に開けられたので、中身はもう書き換えられません。扉ごと消すことはできます。</p>
       <div className="glock">
         <span className="ge">{gift.emoji}</span>
-        <div><b>{gift.title || "（タイトルなし）"}</b>{gift.message && <p>{gift.message}</p>}{gift.cards.length > 0 && <small>ギフトカード・チケット {gift.cards.map((c) => (c.ticket ? `🎟️${c.brand || "チケット"}` : c.brand)).join("、")}</small>}</div>
+        <div><b>{gift.title || "（タイトルなし）"}</b>{gift.message && <p>{gift.message}</p>}{!!gift.photos?.length && <small>写真 {gift.photos.length}枚　</small>}{gift.cards.length > 0 && <small>ギフトカード・チケット {gift.cards.map((c) => (c.ticket ? `🎟️${c.brand || "チケット"}` : c.brand)).join("、")}</small>}</div>
       </div>
       {confirm ? (
         <div className="row">
@@ -238,7 +251,8 @@ function PlanButton({ count, onAdd }: { count: number; onAdd: () => void }) {
   );
 }
 
-function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview }: {
+function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview, savePhotos }: {
+  savePhotos: (id: string, photos: string[]) => void;
   date: string; gift: Gift | undefined;
   create: (date: string) => void; remove: (g: Gift) => void;
   setActive: (ids: string[], active: boolean) => void;
@@ -279,12 +293,67 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
       <input className="field" placeholder="タイトル（例：今日のおやつはこれで）" aria-label="タイトル" value={gift.title} onChange={(e) => set((g) => ({ ...g, title: e.target.value }))} />
       <textarea className="field" placeholder="メッセージ" aria-label="メッセージ" value={gift.message} onChange={(e) => set((g) => ({ ...g, message: e.target.value }))} />
 
+      <PhotosEditor photos={gift.photos ?? []} toast={toast} onChange={(p) => savePhotos(gift.id, p)} />
+
       <CardsEditor cards={gift.cards} date={date} toast={toast} onChange={(fn) => set((g) => ({ ...g, cards: fn(g.cards) }))} />
 
       <OpenStyle gift={gift} set={set} />
 
       <button className="btn primary" style={{ alignSelf: "flex-start" }} onClick={() => onPreview(gift)}>👀 開けたときの見た目をプレビュー</button>
     </section>
+  );
+}
+
+const MAX_PHOTOS = 6;
+
+/** 手紙の下に並べる写真（6枚まで）。並べ替え・外すもここで */
+function PhotosEditor({ photos, toast, onChange }: { photos: string[]; toast: (m: string) => void; onChange: (p: string[]) => void }) {
+  const [busy, setBusy] = useState(false);
+  async function add(files: File[]) {
+    const room = MAX_PHOTOS - photos.length;
+    if (room <= 0) return toast(`写真は${MAX_PHOTOS}枚までです`);
+    if (files.length > room) toast(`写真は${MAX_PHOTOS}枚までなので、${room}枚だけ入れます`);
+    setBusy(true);
+    const out: string[] = [];
+    for (const f of files.slice(0, room)) {
+      try { out.push(await fitImage(f, 1280)); } catch { toast("読み込めない画像がありました。JPEG か PNG を選んでください"); }
+    }
+    setBusy(false);
+    if (out.length) onChange([...photos, ...out]);
+  }
+  const move = (i: number, d: number) => {
+    const j = i + d;
+    if (j < 0 || j >= photos.length) return;
+    const l = [...photos];
+    [l[i], l[j]] = [l[j], l[i]];
+    onChange(l);
+  };
+  return (
+    <div className="gphotos-ed">
+      <span className="label">写真（{photos.length}/{MAX_PHOTOS}）</span>
+      {photos.length > 0 && (
+        <div className="gphotos-list">
+          {photos.map((src, i) => (
+            <div key={i} className="gphoto-ed">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={src} alt={`写真 ${i + 1}`} />
+              <div className="gphoto-ctl">
+                <button className="btn sm" onClick={() => move(i, -1)} disabled={i === 0} aria-label="前へ">←</button>
+                <button className="btn sm danger" onClick={() => onChange(photos.filter((_, k) => k !== i))} aria-label="この写真を外す">×</button>
+                <button className="btn sm" onClick={() => move(i, 1)} disabled={i === photos.length - 1} aria-label="後ろへ">→</button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      {photos.length < MAX_PHOTOS && (
+        <label className="btn sm" style={{ cursor: "pointer", alignSelf: "flex-start" }} aria-disabled={busy}>
+          {busy ? "読み込んでいます…" : "＋ 写真を入れる（まとめて選べます）"}
+          <input type="file" accept="image/*" multiple hidden disabled={busy} onChange={(e) => { const f = Array.from(e.target.files ?? []); e.target.value = ""; if (f.length) add(f); }} />
+        </label>
+      )}
+      <span className="status">メッセージの下に並びます。タップすると大きく見られます。開けるまで受け取る人のスマホには届きません。</span>
+    </div>
   );
 }
 
@@ -583,6 +652,7 @@ function Extras({ cal, gifts, saveMeta, toast }: { cal: Calendar; gifts: Gift[];
           </div>
           <input className="field" placeholder="タイトル（例：全部開けてくれてありがとう）" aria-label="ひみつの扉のタイトル" value={sec.title} onChange={(e) => editSecret((s) => ({ ...s, title: e.target.value }))} />
           <textarea className="field" placeholder="メッセージ" aria-label="ひみつの扉のメッセージ" value={sec.message} onChange={(e) => editSecret((s) => ({ ...s, message: e.target.value }))} />
+          <PhotosEditor photos={sec.photos ?? []} toast={toast} onChange={(p) => editSecret((s) => ({ ...s, photos: p }))} />
           <CardsEditor cards={sec.cards} date={lastDate} toast={toast} onChange={(fn) => editSecret((s) => ({ ...s, cards: fn(s.cards) }))} />
           <div className="row">
             <button className="btn primary" onClick={() => setPreview(true)}>👀 ひみつの扉をプレビュー</button>
