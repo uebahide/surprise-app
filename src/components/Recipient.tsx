@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { XmasBg, XmasRibbon, isXmasWeek } from "./xmas";
-import { Confetti, DoorMonth, Qr, Reveal, useToast, type ShownGift } from "./doors";
+import { TreatBox } from "./box";
+import { Confetti, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { TicketArt } from "./TicketArt";
 import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
 import { Gate, isGate, type GateKind } from "./gates";
@@ -142,9 +143,11 @@ export default function Recipient({ token, initial }: { token: string; initial: 
         {tickets.length > 0 && (
           <button className="btn wallet-btn" onClick={() => setWallet(true)}>🎟️ わたしのチケット <b>{tickets.length}</b></button>
         )}
-        <DoorMonth
+        <TreatBox
+          dates={cal.gifts.map((g) => g.date)}
           today={today}
-          info={(d) => { const g = byDate.get(d); return { has: !!g, opened: !!g?.opened, locked: !!g && !g.opened && !g.ready, emoji: g?.opened ? g.emoji : undefined }; }}
+          title={cal.recipient_name ? `${cal.recipient_name}へ` : undefined}
+          info={(d) => { const g = byDate.get(d); return { opened: !!g?.opened, locked: !!g && !g.opened && !g.ready, emoji: g?.opened ? g.emoji : undefined }; }}
           onTap={tap}
           opening={opening}
           shake={shake}
