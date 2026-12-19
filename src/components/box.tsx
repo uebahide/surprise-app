@@ -115,6 +115,7 @@ function Box({ today, info, onTap, opening, shake, title, style = "mix", fixed =
                 {sp && <span className="tdeco"><Deco k={sp.key} /></span>}
                 <span className="tnum"><span>{d}</span></span>
                 {x.has && !x.opened && !x.locked && <span className="tglint" />}
+                {x.has && !x.opened && <span className="tbow">{x.locked ? "🔒" : "🎀"}</span>}
                 {kind !== "arch" && kind !== "present" && <i className="fback" />}
               </span>
             </button>
