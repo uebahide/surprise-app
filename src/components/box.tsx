@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { DoorMonth } from "./doors";
+import { Deco } from "./deco";
+import { specialDay } from "@/lib/holidays";
 
 /**
  * お菓子のアドベントカレンダーの箱。ミシン目の小窓に日付があり、
@@ -92,14 +94,17 @@ function Box({ today, info, onTap, opening, shake, title, style = "mix", fixed =
           const x = info(date);
           const d = +date.slice(8);
           const open = x.has && (x.opened || opening === date);
+          // クリスマスなどの特別な日は、窓そのものをその日の色と飾りにする
+          const sp = x.has ? specialDay(date) : null;
           const cls = [
             "twin",
+            sp ? `sp sp-${sp.key}` : "",
             !x.has ? "none" : open ? "open" : x.locked ? "locked" : "ready",
             date === today ? "today" : "",
             shake === date ? "shake" : "",
             `p${Math.floor(hash(date, 3) * 4)}`,
           ].join(" ");
-          const label = `${ym.m}月${d}日${!x.has ? "（ギフトなし）" : x.opened ? "（開けた）" : x.locked ? "（まだ開けられない）" : "（開けられる）"}`;
+          const label = `${ym.m}月${d}日${sp ? `・${sp.name}` : ""}${!x.has ? "（ギフトなし）" : x.opened ? "（開けた）" : x.locked ? "（まだ開けられない）" : "（開けられる）"}`;
           return (
             <button key={date} className={cls} onClick={() => onTap(date)} aria-label={label}>
               <span className="tray" aria-hidden>
@@ -107,6 +112,7 @@ function Box({ today, info, onTap, opening, shake, title, style = "mix", fixed =
               </span>
               {kind === "arch" && <><span className="flap fl" aria-hidden><i className="fback" /></span><span className="flap fr" aria-hidden><i className="fback" /></span></>}
               <span className={kind === "arch" ? "tlabel" : "flap"} aria-hidden>
+                {sp && <span className="tdeco"><Deco k={sp.key} /></span>}
                 <span className="tnum"><span>{d}</span></span>
                 {x.has && !x.opened && !x.locked && <span className="tglint" />}
                 {kind !== "arch" && kind !== "present" && <i className="fback" />}

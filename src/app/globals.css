@@ -1003,3 +1003,32 @@ body:has(.xmas){background:#0a2c20}
 /* 設定画面：受け取る人の見え方プレビュー */
 .boxprev-head{margin-top:18px}
 .boxprev{margin-top:8px}
+
+/* お菓子箱：特別な日（クリスマスなど）の窓の色と飾り。どの見た目でも同じ日に出る */
+.twin.sp-xmaseve{--spbg:linear-gradient(160deg,#d33a44,#9c1d28);--spring:#f1cf6b;--spnum:#fff}
+.twin.sp-xmas{--spbg:linear-gradient(160deg,#2e8a5f,#16523a);--spring:#f1cf6b;--spnum:#fff}
+.twin.sp-nye{--spbg:linear-gradient(170deg,#2c3a7a,#141a3d);--spring:#d8b75a;--spnum:#fff}
+.twin.sp-newyear{--spbg:linear-gradient(170deg,#fffdf8,#f3e7d0);--spring:#d7263d;--spnum:#c21f35}
+.twin.sp-valentine{--spbg:linear-gradient(160deg,#ff6b9a,#c2185b);--spring:#ffd3e2;--spnum:#fff}
+.twin.sp-whiteday{--spbg:linear-gradient(160deg,#bcd8f5,#7aa7dc);--spring:#fff;--spnum:#fff}
+.twin.sp-halloween{--spbg:linear-gradient(160deg,#3d3049,#1c1522);--spring:#f08a24;--spnum:#fff}
+.tbox .twin.sp:not(.none) .flap{background:
+  radial-gradient(circle at 18% 14%,rgba(255,255,255,.9) 0 1px,transparent 1.6px),
+  radial-gradient(circle at 78% 22%,rgba(255,255,255,.9) 0 1px,transparent 1.6px),
+  radial-gradient(circle at 44% 9%,rgba(255,255,255,.8) 0 .8px,transparent 1.4px),var(--spbg)}
+.tbox:not(.s-arch) .twin.sp:not(.none) .flap{box-shadow:inset 0 0 0 2px var(--spring)}
+.s-arch .twin.sp .tlabel{box-shadow:inset 0 0 0 2px var(--spring)}
+.tbox .twin.sp .tnum{color:var(--spnum);text-shadow:0 1px 2px rgba(0,0,0,.35);place-items:start center;padding:3% 0 0;font-size:clamp(.85rem,3.8vw,1.1rem)}
+.tbox .twin.sp-newyear .tnum{text-shadow:none}
+.s-arch .twin.sp .tnum{padding-top:10%}
+.s-arch .twin.sp .tnum>span,.s-present .twin.sp .tnum>span{font-size:clamp(.8rem,3.6vw,1.05rem)}
+.s-present .twin.sp .tnum{place-items:start end;padding:4px 5px}
+.twin .tdeco{position:absolute;left:50%;bottom:4%;width:52%;aspect-ratio:1;transform:translateX(-50%);pointer-events:none;z-index:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.twin .tdeco .deco{position:static;width:100%;height:100%;transform:none;display:block}
+.s-arch .twin .tdeco{bottom:9%;width:56%}
+.s-round .twin .tdeco{bottom:9%;width:54%}
+.s-present .twin.sp .flap::before,.s-present .twin.sp .flap::after{background:color-mix(in srgb,var(--spring) 85%,#fff);opacity:.55}
+.s-arch .twin.sp .tlabel::before,.s-arch .twin.sp .tlabel::after{display:none}
+.twin.open .flap .tdeco{visibility:hidden}
+.s-present .twin.open .flap .tdeco{visibility:visible}
+.twin.sp.locked .tdeco{opacity:.92}
