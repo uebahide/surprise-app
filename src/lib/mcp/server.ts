@@ -173,7 +173,13 @@ export const mcpHandler = createMcpHandler(
             const cur = c.secret ?? { emoji: "💎", title: "", message: "", cards: [] };
             next = {
               emoji: secret?.emoji || cur.emoji, title: secret?.title ?? cur.title, message: secret?.message ?? cur.message,
-              cards: secret?.cards ? secret.cards.map((x) => (x.ticket ? newTicket(x.brand, x.style) : { ...newCard(x.brand), amount: x.amount ?? "", code: x.code ?? "", pin: x.pin ?? "", url: x.url ?? "" })) : cur.cards,
+              // 画面で入れたバーコード画像は、同じブランド・同じコードのカードにだけ引き継ぐ（set_gifts と同じ）
+              cards: secret?.cards ? secret.cards.map((x) => {
+                if (x.ticket) return newTicket(x.brand, x.style);
+                const code = x.code ?? "";
+                const same = (cur.cards ?? []).find((o) => o.image && o.brand === x.brand && (o.code ?? "") === code);
+                return { ...newCard(x.brand), amount: x.amount ?? "", code, pin: x.pin ?? "", url: x.url ?? "", image: same?.image ?? "" };
+              }) : cur.cards,
             };
           }
           const { error } = await db().from("calendars").update({ secret: next }).eq("id", c.id).eq("user_id", owner());
