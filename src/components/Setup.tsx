@@ -499,16 +499,30 @@ function Extras({ cal, gifts, saveMeta, toast }: { cal: Calendar; gifts: Gift[];
   const lastDate = [...gifts].map((g) => g.date).sort().pop() ?? todayIn(cal.timezone);
   const p = cal.puzzle;
 
+  // 保存待ちの中身。画面を閉じたり離れたりするときは、待たずにすぐ保存する
+  const pending = useRef<Secret | null>(null);
+  const saveRef = useRef(saveMeta);
+  saveRef.current = saveMeta;
+  const flushSecret = useCallback(() => {
+    if (timer.current) { clearTimeout(timer.current); timer.current = null; }
+    const next = pending.current;
+    pending.current = null;
+    if (next) saveRef.current({ secret: next });
+  }, []);
   const editSecret = (fn: (s: Secret) => Secret) => {
     setSec((s) => {
       if (!s) return s;
       const next = fn(s);
+      pending.current = next;
       if (timer.current) clearTimeout(timer.current);
-      timer.current = setTimeout(() => { saveMeta({ secret: next }); }, SAVE_DELAY);
+      timer.current = setTimeout(flushSecret, SAVE_DELAY);
       return next;
     });
   };
-  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+  useEffect(() => {
+    window.addEventListener("pagehide", flushSecret);
+    return () => { window.removeEventListener("pagehide", flushSecret); flushSecret(); };
+  }, [flushSecret]);
 
   async function onPhoto(file: File) {
     setBusy(true);
@@ -562,7 +576,7 @@ function Extras({ cal, gifts, saveMeta, toast }: { cal: Calendar; gifts: Gift[];
           <CardsEditor cards={sec.cards} date={lastDate} toast={toast} onChange={(fn) => editSecret((s) => ({ ...s, cards: fn(s.cards) }))} />
           <div className="row">
             <button className="btn primary" onClick={() => setPreview(true)}>👀 ひみつの扉をプレビュー</button>
-            <button className="btn sm danger" onClick={() => { if (timer.current) clearTimeout(timer.current); setSec(null); saveMeta({ secret: null }); }}>ひみつの扉をなくす</button>
+            <button className="btn sm danger" onClick={() => { if (timer.current) clearTimeout(timer.current); pending.current = null; setSec(null); saveMeta({ secret: null }); }}>ひみつの扉をなくす</button>
           </div>
         </div>
       )}
