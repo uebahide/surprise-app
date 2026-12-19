@@ -785,3 +785,6 @@ img{max-width:100%}
 .sd-left.soon{color:#b07a10;font-weight:700}
 .sd-ok{font-size:.75rem;color:var(--muted);white-space:nowrap;padding:0 6px}
 .sd-date{grid-area:d}.sd-left{grid-area:l}.sd-name{grid-area:n}
+/* スマホに通知 */
+.pushbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
+.pushbox p{margin:2px 0 0}
