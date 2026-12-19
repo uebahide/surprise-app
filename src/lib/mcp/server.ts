@@ -3,6 +3,8 @@ import { z } from "zod";
 import { BRANDS, newCard, newTicket } from "@/lib/gifts";
 import type { Calendar, Gift, GiftCard } from "@/lib/types";
 import { db, listCalendars, listGifts, owner } from "./store";
+import { todayIn } from "@/lib/gifts";
+import { specialDays, toOshiLite } from "@/lib/oshiDates";
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD で指定してください");
 
@@ -99,7 +101,7 @@ export const mcpHandler = createMcpHandler(
       "list_gifts",
       {
         title: "ギフトの一覧",
-        description: "カレンダーに入っているギフトを日付順に返す。コード・PIN・リンクは show_codes が true のときだけそのまま返す（ふだんは末尾4桁以外を隠す）。",
+        description: "カレンダーに入っているギフトを日付順に返す。推しノートと連携したカレンダーなら special_days（60日先までの誕生日・記念日と扉の有無）も返す。コード・PIN・リンクは show_codes が true のときだけそのまま返す（ふだんは末尾4桁以外を隠す）。",
         inputSchema: z.object({ calendar: calendarArg, from: DATE.optional(), to: DATE.optional(), show_codes: z.boolean().optional() }),
       },
       async ({ calendar, from, to, show_codes }) => {
@@ -108,7 +110,17 @@ export const mcpHandler = createMcpHandler(
           const gifts = (await listGifts(c.id)).filter((g) => (!from || g.date >= from) && (!to || g.date <= to));
           const secret = c.secret ? { opened: !!c.secret_opened_at, emoji: c.secret.emoji, title: c.secret.title, message: c.secret.message, cards: cardsView(c.secret.cards ?? [], !!show_codes), photos: c.secret.photos?.length ?? 0 } : null;
           const puzzle = c.puzzle ? { pieces: c.puzzle.pieces.length, grid: `${c.puzzle.cols}x${c.puzzle.rows}` } : null;
-          return ok({ calendar: c.title, gifts: gifts.map((g) => view(g, !!show_codes)), secret, puzzle });
+          // 推しノートと連携していれば、60日先までの誕生日・記念日と、その日に扉があるか
+          let special_days: { date: string; label: string; sub: string; has_gift: boolean }[] | undefined;
+          if (c.oshi_id) {
+            const { data: row } = await db().schema("oshi").from("oshis").select("id, data").eq("id", c.oshi_id).eq("user_id", owner()).maybeSingle();
+            const o = row && toOshiLite(row);
+            if (o) {
+              const all = await listGifts(c.id);
+              special_days = specialDays(o, todayIn(c.timezone), 60).map((sp) => ({ date: sp.date, label: sp.label, sub: sp.sub, has_gift: all.some((g) => g.date === sp.date) }));
+            }
+          }
+          return ok({ calendar: c.title, gifts: gifts.map((g) => view(g, !!show_codes)), secret, puzzle, ...(special_days ? { special_days } : {}) });
         } catch (e) { return fail((e as Error).message); }
       },
     );
