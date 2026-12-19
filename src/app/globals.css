@@ -1032,3 +1032,20 @@ body:has(.xmas){background:#0a2c20}
 .twin.open .flap .tdeco{visibility:hidden}
 .s-present .twin.open .flap .tdeco{visibility:visible}
 .twin.sp.locked .tdeco{opacity:.92}
+
+/* お菓子箱：開ける前の窓にリボン（開けられる）と鍵（まだ）を出す。ノーマルの扉と同じ目印 */
+.twin .tbow{position:absolute;left:50%;bottom:5%;transform:translateX(-50%);z-index:2;font-size:clamp(.8rem,3.8vw,1.1rem);line-height:1;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3))}
+.twin.ready .tbow{animation:tbow 2.4s ease-in-out infinite}
+@keyframes tbow{0%,100%{transform:translateX(-50%) rotate(-5deg)}50%{transform:translateX(-50%) rotate(5deg) scale(1.08)}}
+.twin.sp .tbow{left:auto;right:4%;bottom:3%;transform:none;font-size:clamp(.65rem,3vw,.9rem);animation:none}
+.s-arch .twin .tbow{bottom:10%}
+.s-arch .twin:not(.sp) .tlabel::before,.s-arch .twin:not(.sp) .tlabel::after{top:50%}
+.s-round .twin .tbow{bottom:9%}
+.s-present .twin .tbow{bottom:auto;top:3%;transform:translateX(-50%);font-size:clamp(.9rem,4.2vw,1.2rem)}
+.s-present .twin.ready .tbow{animation:none}
+.s-present .twin.sp .tbow{left:16%;right:auto;top:3%;bottom:auto;transform:none}
+.twin.open .flap .tbow{visibility:hidden}
+@media (prefers-reduced-motion:reduce){.twin.ready .tbow{animation:none}}
+.s-mix .twin:is(.ready,.locked):not(.sp) .tnum>span,.s-round .twin:is(.ready,.locked):not(.sp) .tnum>span{transform:translateY(-22%)}
+.s-mix .twin.p3:is(.ready,.locked):not(.sp) .flap{background:radial-gradient(circle at 50% 39%,rgba(255,248,236,.95) 0 30%,transparent 31%),linear-gradient(150deg,var(--box),var(--box2))}
+.s-mix .twin:not(.sp) .tbow,.s-round .twin:not(.sp) .tbow{bottom:4%;font-size:clamp(.75rem,3.5vw,1rem)}
