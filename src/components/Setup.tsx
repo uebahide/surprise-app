@@ -13,7 +13,7 @@ import type { Calendar, Gift, GiftCard, Quiz, Reveal as RevealKind, Secret } fro
 import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
 import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
-import { BoxChoices } from "./box";
+import { BoxChoices, TreatBox } from "./box";
 import { REMIND_DAYS, daysLabel, specialDays, type OshiLite, type SpecialDay } from "@/lib/oshiDates";
 
 const SAVE_DELAY = 600;
@@ -207,7 +207,7 @@ function Workspace({ cal, setCal, initialGifts, oshis, toast }: { cal: Calendar;
 
       <Editor key={selected} date={selected} gift={byDate.get(selected)} special={specialBy.get(selected)} create={(d) => { const sp = specialBy.get(d); return sp ? makeSpecial(sp) : create(d); }} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
 
-      <BoxPicker cal={cal} today={today} saveMeta={saveMeta} />
+      <BoxPicker cal={cal} today={today} saveMeta={saveMeta} gifts={gifts} onPick={(d) => { setSelected(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
       <Extras cal={cal} gifts={gifts} saveMeta={saveMeta} toast={toast} />
 
@@ -262,7 +262,9 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
 }
 
 /** 受け取る人の画面のお菓子箱の見た目。小さな見本で選ぶ */
-function BoxPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; saveMeta: (p: Partial<Calendar>) => void }) {
+function BoxPicker({ cal, today, saveMeta, gifts, onPick }: { cal: Calendar; today: string; saveMeta: (p: Partial<Calendar>) => void; gifts: Gift[]; onPick: (date: string) => void }) {
+  // 受け取る人に見えるのは、オンの扉と開封済みの扉だけ
+  const seen = new Map(gifts.filter((g) => g.active || g.opened_at).map((g) => [g.date, g]));
   return (
     <section className="gsec">
       <h3 className="gsub">受け取る人の画面の見た目</h3>
@@ -273,6 +275,17 @@ function BoxPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; sav
         <span>受け取る人が自分で見た目を選べるようにする</span>
       </label>
       <p className="status">{cal.box_pick ? "受け取る人の画面に「箱のデザインを変える」ボタンが出ます。選ばれた見た目はここにも反映されます。" : "オフのあいだは、上で選んだ見た目で固定されます。"}</p>
+      <h3 className="gsub boxprev-head">受け取る人の見え方</h3>
+      <p className="status">いま入っているギフトで、受け取る人の画面と同じように表示しています。オフの日は出ません。窓を押すと、その日の編集に移ります。</p>
+      <div className="boxprev" style={{ "--c": cal.color } as React.CSSProperties}>
+        <TreatBox
+          key={cal.box_style || "mix"}
+          today={today}
+          style={cal.box_style}
+          info={(d) => { const g = seen.get(d); return { has: !!g, opened: !!g?.opened_at, locked: !!g && !g.opened_at && d > today, emoji: g?.opened_at ? g.emoji : undefined }; }}
+          onTap={onPick}
+        />
+      </div>
     </section>
   );
 }
