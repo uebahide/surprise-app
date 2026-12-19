@@ -1,7 +1,7 @@
 import { createMcpHandler } from "mcp-handler";
 import { z } from "zod";
 import { BRANDS, newCard, newTicket } from "@/lib/gifts";
-import type { Calendar, Gift } from "@/lib/types";
+import type { Calendar, Gift, GiftCard } from "@/lib/types";
 import { db, listCalendars, listGifts, owner } from "./store";
 
 const DATE = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "YYYY-MM-DD で指定してください");
@@ -23,6 +23,20 @@ const giftSchema = z.object({
   message: z.string().optional().describe("開けたときに出るメッセージ。改行可"),
   cards: z.array(cardSchema).optional().describe("埋め込むギフトカード・チケット。指定すると、その日のカードをこの内容で置き換える（同じブランド・コードのカードの画像は残す）"),
   active: z.boolean().optional().describe("false にすると、その日は受け取る人のカレンダーに出ず開けられない（中身は残る）。新規で省略すると true"),
+  reveal: z.enum(["plain", "scratch", "ribbon", "quiz"]).optional().describe("開け方。plain タップ / scratch 指でこすって削る / ribbon 長押しでリボンがほどける / quiz 合言葉（quiz も指定する）"),
+  effect: z.enum(["confetti", "snow", "sparkle", "hearts"]).optional().describe("開いた瞬間に降らせるもの。confetti 紙吹雪 / snow 雪 / sparkle 金のきらめき / hearts ハート"),
+  quiz: z.object({
+    question: z.string().describe("質問（例: はじめてデートした場所は？）"),
+    answers: z.array(z.string()).min(1).describe("正解。ひらがな/カタカナ・全角/半角・大文字/小文字・空白の違いは無視される。いくつでも"),
+    hint: z.string().optional().describe("3回まちがえると出るヒント"),
+  }).optional().describe("reveal が quiz のときの合言葉。答えは受け取る人には届かない"),
+});
+
+const secretSchema = z.object({
+  emoji: z.string().optional(),
+  title: z.string().optional(),
+  message: z.string().optional(),
+  cards: z.array(cardSchema).optional().describe("ひみつの扉に入れるギフトカード・QRチケット。指定すると置き換える"),
 });
 
 const ok = (data: unknown) => ({ content: [{ type: "text" as const, text: JSON.stringify(data, null, 2) }] });
@@ -41,16 +55,22 @@ function pick(list: Calendar[], key?: string) {
   throw new Error("カレンダーが複数あるので、calendar に名前か id を指定してください");
 }
 
+function cardsView(cards: GiftCard[], show: boolean) {
+  return cards.map((c) => ({
+    ...(c.ticket ? { ticket: true, ...(c.style ? { style: c.style } : {}) } : {}),
+    brand: c.brand, amount: c.amount,
+    code: show ? c.code : mask(c.code), pin: show ? c.pin : mask(c.pin),
+    url: c.url ? (show ? c.url : "（設定済み）") : "", hasImage: !!c.image,
+  }));
+}
+
 function view(g: Gift, show: boolean) {
   return {
     date: g.date, emoji: g.emoji, title: g.title, message: g.message,
     opened: !!g.opened_at, opened_at: g.opened_at, active: g.active,
-    cards: g.cards.map((c) => ({
-      ...(c.ticket ? { ticket: true, ...(c.style ? { style: c.style } : {}) } : {}),
-      brand: c.brand, amount: c.amount,
-      code: show ? c.code : mask(c.code), pin: show ? c.pin : mask(c.pin),
-      url: c.url ? (show ? c.url : "（設定済み）") : "", hasImage: !!c.image,
-    })),
+    reveal: g.reveal || "plain", effect: g.effect || "confetti",
+    ...(g.reveal === "quiz" && g.quiz ? { quiz: { question: g.quiz.q, answers: g.quiz.a, hint: g.quiz.hint } } : {}),
+    cards: cardsView(g.cards, show),
   };
 }
 
@@ -85,7 +105,9 @@ export const mcpHandler = createMcpHandler(
         try {
           const c = pick(await listCalendars(), calendar);
           const gifts = (await listGifts(c.id)).filter((g) => (!from || g.date >= from) && (!to || g.date <= to));
-          return ok({ calendar: c.title, gifts: gifts.map((g) => view(g, !!show_codes)) });
+          const secret = c.secret ? { opened: !!c.secret_opened_at, emoji: c.secret.emoji, title: c.secret.title, message: c.secret.message, cards: cardsView(c.secret.cards ?? [], !!show_codes) } : null;
+          const puzzle = c.puzzle ? { pieces: c.puzzle.pieces.length, grid: `${c.puzzle.cols}x${c.puzzle.rows}` } : null;
+          return ok({ calendar: c.title, gifts: gifts.map((g) => view(g, !!show_codes)), secret, puzzle });
         } catch (e) { return fail((e as Error).message); }
       },
     );
@@ -110,6 +132,10 @@ export const mcpHandler = createMcpHandler(
             if (input.title !== undefined) patch.title = input.title;
             if (input.message !== undefined) patch.message = input.message;
             if (input.active !== undefined) patch.active = input.active;
+            if (input.reveal !== undefined) patch.reveal = input.reveal === "plain" ? "" : input.reveal;
+            if (input.effect !== undefined) patch.effect = input.effect === "confetti" ? "" : input.effect;
+            if (input.quiz !== undefined) patch.quiz = { q: input.quiz.question, a: input.quiz.answers, hint: input.quiz.hint ?? "" };
+            if ((input.reveal === "quiz" && !input.quiz && !g?.quiz?.a?.length)) { results.push({ date: input.date, result: "合言葉（quiz）の答えがないので変更しませんでした" }); continue; }
             if (input.cards !== undefined) {
               // 画面で入れたバーコード画像は、同じブランド・同じコードのカードにだけ引き継ぐ（別のカードに付け替わらないように）
               const old = (g?.cards ?? []).filter((o) => o.image);
@@ -127,6 +153,32 @@ export const mcpHandler = createMcpHandler(
             results.push({ date: input.date, result: error ? `失敗: ${error.message}` : g ? "書き換えました" : "入れました" });
           }
           return ok({ calendar: c.title, results, note: "準備画面を開いている端末では、再読み込みすると反映されます" });
+        } catch (e) { return fail((e as Error).message); }
+      },
+    );
+
+    server.registerTool(
+      "set_secret",
+      {
+        title: "ひみつの扉を入れる・書き換える",
+        description: "全部の扉を開けると現れる『ひみつの扉』の中身を入れる。指定した項目だけ書き換える。remove: true で外す。開けられたあとは変更できない。写真パズルの写真はアプリの準備画面で入れる。",
+        inputSchema: z.object({ calendar: calendarArg, secret: secretSchema.optional(), remove: z.boolean().optional() }),
+      },
+      async ({ calendar, secret, remove }) => {
+        try {
+          const c = pick(await listCalendars(), calendar);
+          if (c.secret_opened_at) return ok({ result: "ひみつの扉はもう開けられたので変更しませんでした" });
+          let next = null;
+          if (!remove) {
+            const cur = c.secret ?? { emoji: "💎", title: "", message: "", cards: [] };
+            next = {
+              emoji: secret?.emoji || cur.emoji, title: secret?.title ?? cur.title, message: secret?.message ?? cur.message,
+              cards: secret?.cards ? secret.cards.map((x) => (x.ticket ? newTicket(x.brand, x.style) : { ...newCard(x.brand), amount: x.amount ?? "", code: x.code ?? "", pin: x.pin ?? "", url: x.url ?? "" })) : cur.cards,
+            };
+          }
+          const { error } = await db().from("calendars").update({ secret: next }).eq("id", c.id).eq("user_id", owner());
+          if (error) return fail(`保存できませんでした: ${error.message}`);
+          return ok({ calendar: c.title, result: remove ? "ひみつの扉を外しました" : "ひみつの扉を保存しました", secret: next });
         } catch (e) { return fail((e as Error).message); }
       },
     );

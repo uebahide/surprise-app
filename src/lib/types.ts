@@ -22,7 +22,23 @@ export type Gift = {
   cards: GiftCard[];
   opened_at: string | null; // 入ったらもう変更できない
   active: boolean; // false の日は受け取る人のカレンダーに出ない
+  reveal?: Reveal; // 開け方の演出
+  effect?: Effect; // 開いた瞬間に降らせるもの
+  quiz?: Quiz | null; // reveal が quiz のときの合言葉
 };
+
+/** 開け方：ふつう / こすって削る / 長押しでリボン / 合言葉 */
+export type Reveal = "" | "scratch" | "ribbon" | "quiz";
+/** 開いた瞬間に降らせるもの：紙吹雪 / 雪 / 金のきらめき / ハート */
+export type Effect = "" | "snow" | "sparkle" | "hearts";
+/** 合言葉。a（答え）は受け取る人には届かない */
+export type Quiz = { q: string; hint: string; a: string[] };
+
+/** 開けるほど見えてくる写真。pieces は見える順 */
+export type Puzzle = { w: number; h: number; cols: number; rows: number; pieces: { i: number; img: string }[] };
+
+/** ひみつの扉の中身 */
+export type Secret = { emoji: string; title: string; message: string; cards: GiftCard[] };
 
 /** 準備画面のパスワード（ハッシュのみ） */
 export type GiftLock = { salt: string; hash: string };
@@ -37,14 +53,26 @@ export type Calendar = {
   share_token: string;
   gift_lock: GiftLock | null;
   created_at: string;
+  puzzle?: Puzzle | null;
+  secret?: Secret | null;
+  secret_opened_at?: string | null;
 };
 
 /** 受け取る人に見えるギフト。開けるまで中身は届かない */
 export type RecipientGift =
-  | { date: string; opened: false; ready: boolean }
-  | { date: string; opened: true; opened_at: string; emoji: string; title: string; message: string; cards: GiftCard[] };
+  | { date: string; opened: false; ready: boolean; reveal?: Reveal; quiz?: { q: string; hint: string } }
+  | { date: string; opened: true; opened_at: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect };
 
-export type RecipientCalendar = { title: string; recipient_name: string; color: string; today: string; gifts: RecipientGift[] };
+/** 受け取る人に見える写真：開けた扉の割合ぶんのピースだけ */
+export type RecipientPuzzle = { w: number; h: number; cols: number; rows: number; total: number; pieces: { i: number; img: string }[] };
+export type RecipientSecret =
+  | { opened: false; ready: boolean }
+  | ({ opened: true; date?: string } & Secret);
+
+export type RecipientCalendar = {
+  title: string; recipient_name: string; color: string; today: string; gifts: RecipientGift[];
+  puzzle?: RecipientPuzzle; secret?: RecipientSecret; doors_total?: number; doors_opened?: number;
+};
 
 /** 受け取る人の「わたしのチケット」（未使用のものだけ） */
 export type RecipientTicket = { code: string; name: string; emoji: string; gift_date: string; style?: string };

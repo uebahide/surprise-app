@@ -3,10 +3,11 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { brandOf, safeUrl, ymd } from "@/lib/gifts";
-import type { GiftCard } from "@/lib/types";
+import type { Effect, GiftCard } from "@/lib/types";
 import { specialDay } from "@/lib/holidays";
 import { Deco } from "./deco";
 import { TicketArt } from "./TicketArt";
+import { Falling, Scratch } from "./effects";
 
 const WEEK = ["日", "月", "火", "水", "木", "金", "土"];
 
@@ -77,10 +78,14 @@ export function DoorMonth({ today, info, onTap, selected, setup = false, opening
   );
 }
 
-export type ShownGift = { date: string; emoji: string; title: string; message: string; cards: GiftCard[] };
+export type ShownGift = { date: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect };
 
 /** 開けたときに出てくるギフト。preview のときは準備画面からの見た目の確認 */
-export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉じる" }: { g: ShownGift; onClose: () => void; toast: (m: string) => void; preview?: boolean; closeLabel?: string }) {
+export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉じる", scratch = false, label, secret = false }: {
+  g: ShownGift; onClose: () => void; toast: (m: string) => void; preview?: boolean; closeLabel?: string;
+  scratch?: boolean; label?: string; secret?: boolean;
+}) {
+  const [covered, setCovered] = useState(scratch);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -88,11 +93,12 @@ export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉�
   }, [onClose]);
   const [, m, d] = g.date.split("-").map(Number);
   return (
-    <div className="gover" role="dialog" aria-modal="true" aria-label="ギフト" onClick={onClose}>
-      <Confetti />
-      <div className="gpop" onClick={(e) => e.stopPropagation()}>
+    <div className="gover" role="dialog" aria-modal="true" aria-label="ギフト" onClick={covered ? undefined : onClose}>
+      {!covered && <Falling kind={g.effect} />}
+      <div className={`gpop${secret ? " gpop-secret" : ""}`} onClick={(e) => e.stopPropagation()}>
+        {covered && <Scratch onDone={() => setCovered(false)} />}
         {preview && <span className="gprev">プレビュー（ドアはまだ開いていません）</span>}
-        <span className="gdate">{m}月{d}日のサプライズ</span>
+        <span className="gdate">{label ?? `${m}月${d}日のサプライズ`}</span>
         <div className="gbig">{g.emoji}</div>
         <h2>{g.title || "サプライズギフト"}</h2>
         {g.message && <p className="gmsg">{g.message}</p>}
@@ -104,11 +110,7 @@ export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉�
 }
 
 export function Confetti({ n = 28 }: { n?: number }) {
-  return (
-    <div className="confetti" aria-hidden>
-      {Array.from({ length: n }, (_, i) => <i key={i} style={{ "--i": i, left: `${(i * 37) % 100}%` } as React.CSSProperties} />)}
-    </div>
-  );
+  return <Falling n={n} />;
 }
 
 function CardView({ c, toast, date }: { c: GiftCard; toast: (m: string) => void; date: string }) {

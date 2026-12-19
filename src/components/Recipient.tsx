@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Confetti, DoorMonth, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { TicketArt } from "./TicketArt";
+import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
-import type { RecipientCalendar, RecipientGift, RecipientTicket } from "@/lib/types";
+import type { RecipientCalendar, RecipientGift, RecipientSecret, RecipientTicket } from "@/lib/types";
 
 const OPEN_MS = 700;
 const NEWS_KEY = "surprise:news:first-visit";
@@ -22,6 +23,15 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   const [tickets, setTickets] = useState<RecipientTicket[]>([]);
   const [wallet, setWallet] = useState(false);
   const [showing, setShowing] = useState<RecipientTicket | null>(null);
+  const [scratch, setScratch] = useState(false);
+  const [gate, setGate] = useState<{ kind: "ribbon" | "quiz"; date: string; q: string; hint: string } | null>(null);
+  const [secretShown, setSecretShown] = useState<ShownGift | null>(null);
+
+  // 扉を開けたら、写真のピースとひみつの扉の状態を読み直す（新しいピースはこのとき初めて届く）
+  const refresh = useCallback(async () => {
+    const { data } = await supabase.rpc("recipient_calendar", { p_token: token });
+    if (data) setCal(data as RecipientCalendar);
+  }, [supabase, token]);
 
   // 未使用のチケットだけが届く。使用済みにされたものは次に読み込んだときに消える
   const loadTickets = useCallback(async () => {
@@ -54,28 +64,53 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   async function tap(date: string) {
     const g = byDate.get(date);
     if (!g) { toast("この日のドアは空っぽです"); return; }
-    if (g.opened) { setShown(g); return; }
+    if (g.opened) { setScratch(false); setShown(g); return; }
     if (!g.ready) {
       setShake(date);
       setTimeout(() => setShake(null), 500);
       toast(openHint(date, today));
       return;
     }
-    setOpening(date);
-    const started = Date.now();
-    const { data, error } = await supabase.rpc("open_gift", { p_token: token, p_date: date });
-    if (error || !data) {
-      setOpening(null);
-      toast(error?.message?.includes("まだ") ? openHint(date, today) : "開けられませんでした。通信状態を確認してください");
+    if (g.reveal === "ribbon" || g.reveal === "quiz") {
+      setGate({ kind: g.reveal, date, q: g.quiz?.q ?? "", hint: g.quiz?.hint ?? "" });
       return;
     }
+    await open(date, undefined, g.reveal === "scratch");
+  }
+
+  async function open(date: string, answer?: string, withScratch = false): Promise<"ok" | "wrong" | "error"> {
+    setOpening(date);
+    const started = Date.now();
+    const { data, error } = await supabase.rpc("open_gift", answer === undefined ? { p_token: token, p_date: date } : { p_token: token, p_date: date, p_answer: answer });
+    if (error || !data) {
+      setOpening(null);
+      if (error?.message?.includes("ちがい")) return "wrong";
+      toast(error?.message?.includes("まだ") ? openHint(date, today) : "開けられませんでした。通信状態を確認してください");
+      return "error";
+    }
+    setGate(null);
     const opened = data as RecipientGift & { opened: true };
     setTimeout(() => {
       setCal((c) => ({ ...c, gifts: c.gifts.map((x) => (x.date === date ? opened : x)) }));
       setOpening(null);
+      setScratch(withScratch);
       setShown(opened);
       if (opened.cards.some((c) => c.ticket)) loadTickets();
+      refresh();
     }, Math.max(0, OPEN_MS - (Date.now() - started)));
+    return "ok";
+  }
+
+  async function openSecret() {
+    const s = cal.secret;
+    if (!s) return;
+    if (s.opened) { setSecretShown({ date: s.date ?? today, emoji: s.emoji, title: s.title, message: s.message, cards: s.cards, effect: "sparkle" }); return; }
+    const { data, error } = await supabase.rpc("open_secret", { p_token: token });
+    if (error || !data) { toast(error?.message?.includes("まだ") ? "全部の扉を開けると開きます" : "開けられませんでした。通信状態を確認してください"); return; }
+    const o = data as RecipientSecret & { opened: true };
+    setCal((c) => ({ ...c, secret: o }));
+    setSecretShown({ date: o.date ?? today, emoji: o.emoji, title: o.title, message: o.message, cards: o.cards, effect: "sparkle" });
+    if (o.cards.some((c) => c.ticket)) loadTickets();
   }
 
   return (
@@ -101,9 +136,15 @@ export default function Recipient({ token, initial }: { token: string; initial: 
           opening={opening}
           shake={shake}
         />
+        {(cal.puzzle || cal.secret) && (
+          <PuzzleBoard p={cal.puzzle} opened={cal.doors_opened ?? 0} total={cal.doors_total ?? 0} secret={cal.secret && { opened: cal.secret.opened, ready: cal.secret.opened || cal.secret.ready }} onSecret={openSecret} />
+        )}
       </article>
 
-      {shown && <Reveal g={shown} onClose={() => setShown(null)} toast={toast} closeLabel="ありがとう！" />}
+      {shown && <Reveal g={shown} scratch={scratch} onClose={() => { setShown(null); setScratch(false); }} toast={toast} closeLabel="ありがとう！" />}
+      {secretShown && <Reveal g={secretShown} secret label="ひみつの扉" onClose={() => setSecretShown(null)} toast={toast} closeLabel="ありがとう！" />}
+      {gate?.kind === "ribbon" && <RibbonGate date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
+      {gate?.kind === "quiz" && <QuizGate date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => open(gate.date, a)} />}
 
       {wallet && (
         <div className="gover" role="dialog" aria-modal="true" aria-label="わたしのチケット" onClick={() => { setWallet(false); setShowing(null); }} style={{ "--c": cal.color } as React.CSSProperties}>

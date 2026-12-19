@@ -9,7 +9,9 @@ import { BRANDS, COLORS, GIFT_EMOJIS, brandOf, fitImage, newCard, newTicket, saf
 import { checkLock, makeLock } from "@/lib/lock";
 import { decemberPlan } from "@/lib/plan";
 import { createClient } from "@/lib/supabase/client";
-import type { Calendar, Gift, GiftCard } from "@/lib/types";
+import type { Calendar, Gift, GiftCard, Quiz, Reveal as RevealKind, Secret } from "@/lib/types";
+import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
+import { makePuzzle } from "@/lib/puzzle";
 
 const SAVE_DELAY = 600;
 
@@ -30,13 +32,13 @@ export default function Setup({ calendar, initialGifts }: { calendar: Calendar; 
   );
 }
 
-function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal: (c: Calendar) => void; initialGifts: Gift[]; toast: (m: string) => void }) {
+function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal: React.Dispatch<React.SetStateAction<Calendar>>; initialGifts: Gift[]; toast: (m: string) => void }) {
   const supabase = useMemo(() => createClient(), []);
   const router = useRouter();
   const today = todayIn(cal.timezone);
   const [gifts, setGifts] = useState(initialGifts);
   const [selected, setSelected] = useState(today);
-  const [preview, setPreview] = useState<ShownGift | null>(null);
+  const [preview, setPreview] = useState<Gift | null>(null);
   const [saving, setSaving] = useState(0);
   const latest = useRef(gifts);
   latest.current = gifts;
@@ -49,7 +51,7 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
     const g = latest.current.find((x) => x.id === id);
     if (!g) return;
     setSaving((n) => n + 1);
-    const { error } = await supabase.from("gifts").update({ emoji: g.emoji, title: g.title, message: g.message, cards: g.cards }).eq("id", id);
+    const { error } = await supabase.from("gifts").update({ emoji: g.emoji, title: g.title, message: g.message, cards: g.cards, reveal: g.reveal ?? "", effect: g.effect ?? "", quiz: g.quiz ?? null }).eq("id", id);
     setSaving((n) => n - 1);
     if (error) {
       toast(error.message.includes("開けた") ? "このギフトはもう開けられたので、変更できません" : "保存できませんでした。通信状態を確認してください");
@@ -103,7 +105,7 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
   }
 
   async function saveMeta(patch: Partial<Calendar>) {
-    setCal({ ...cal, ...patch });
+    setCal((c) => ({ ...c, ...patch }));
     const { error } = await supabase.from("calendars").update(patch).eq("id", cal.id);
     if (error) toast("保存できませんでした");
   }
@@ -164,6 +166,8 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
 
       <Editor key={selected} date={selected} gift={byDate.get(selected)} create={create} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} />
 
+      <Extras cal={cal} gifts={gifts} saveMeta={saveMeta} toast={toast} />
+
       <ChangePassword cal={cal} saveMeta={saveMeta} toast={toast} />
 
       {gifts.length > 0 && (
@@ -186,7 +190,7 @@ function Workspace({ cal, setCal, initialGifts, toast }: { cal: Calendar; setCal
         </section>
       )}
 
-      {preview && <Reveal g={preview} preview onClose={() => setPreview(null)} toast={toast} />}
+      {preview && <PreviewFlow g={preview} onClose={() => setPreview(null)} toast={toast} />}
     </article>
   );
 }
@@ -238,7 +242,7 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
   create: (date: string) => void; remove: (g: Gift) => void;
   setActive: (ids: string[], active: boolean) => void;
   edit: (id: string, fn: (g: Gift) => Gift) => void;
-  toast: (m: string) => void; onPreview: (g: ShownGift) => void;
+  toast: (m: string) => void; onPreview: (g: Gift) => void;
 }) {
   const [, m, d] = date.split("-").map(Number);
   const head = `${m}月${d}日のドア`;
@@ -257,10 +261,6 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
     return <OpenedGift head={head} gift={gift} remove={remove} />;
   }
   const set = (fn: (g: Gift) => Gift) => edit(gift.id, fn);
-  const setCard = (id: string, patch: Partial<GiftCard>) => set((g) => ({ ...g, cards: g.cards.map((c) => (c.id === id ? { ...c, ...patch } : c)) }));
-  async function onImage(id: string, file: File) {
-    try { setCard(id, { image: await fitImage(file) }); } catch { toast("この画像は読み込めませんでした。JPEG か PNG を選んでください"); }
-  }
 
   return (
     <section className="gsec geditor">
@@ -278,64 +278,78 @@ function Editor({ date, gift, create, remove, edit, setActive, toast, onPreview 
       <input className="field" placeholder="タイトル（例：今日のおやつはこれで）" aria-label="タイトル" value={gift.title} onChange={(e) => set((g) => ({ ...g, title: e.target.value }))} />
       <textarea className="field" placeholder="メッセージ" aria-label="メッセージ" value={gift.message} onChange={(e) => set((g) => ({ ...g, message: e.target.value }))} />
 
-      <div className="gcards-ed">
-        <span className="label">ギフトカード・チケット</span>
-        {gift.cards.map((c) => c.ticket ? (
-          <div key={c.id} className="custom ticket-ed">
-            <div className="row" style={{ flexWrap: "nowrap" }}>
-              <span className="ticket-tag">🎟️ QRチケット</span>
-              <input className="field" style={{ flex: 1 }} placeholder="チケットの名前（例：肩もみ券）" aria-label="チケットの名前" value={c.brand} onChange={(e) => setCard(c.id, { brand: e.target.value })} />
-              <button className="xbtn" aria-label="チケットを外す" onClick={() => set((g) => ({ ...g, cards: g.cards.filter((y) => y.id !== c.id) }))}>×</button>
-            </div>
-            <span className="label">デザイン</span>
-            <div className="tstyles" role="group" aria-label="チケットのデザイン">
-              {TICKET_STYLES.map((s) => (
-                <button key={s.id} type="button" aria-pressed={ticketStyle(c.style, date) === s.id} onClick={() => setCard(c.id, { style: s.id })}>
-                  <TicketArt name={c.brand} date={date} style={s.id} />
-                  {s.name}
-                </button>
-              ))}
-            </div>
-            <span className="status">開けると受け取る人の「わたしのチケット」に入ります。会ったときにその QR をスマホのカメラで読んで「使用済み」にすると、相手の一覧から消えます。</span>
-          </div>
-        ) : (
-          <div key={c.id} className="custom" style={{ "--b": brandOf(c.brand).color } as React.CSSProperties}>
-            <div className="row" style={{ flexWrap: "nowrap" }}>
-              <select className="field" aria-label="種類" style={{ flex: 1 }} value={BRANDS.some((b) => b.name === c.brand) ? c.brand : "__other"}
-                onChange={(e) => setCard(c.id, { brand: e.target.value === "__other" ? "" : e.target.value })}>
-                {BRANDS.map((b) => <option key={b.name} value={b.name}>{b.icon} {b.name}</option>)}
-                <option value="__other">🎟️ その他・手作りチケット</option>
-              </select>
-              <button className="xbtn" aria-label="ギフトカードを外す" onClick={() => set((g) => ({ ...g, cards: g.cards.filter((y) => y.id !== c.id) }))}>×</button>
-            </div>
-            {!BRANDS.some((b) => b.name === c.brand) && (
-              <input className="field" placeholder="名前（例：特製お寿司ご招待券）" aria-label="カードの名前" value={c.brand} onChange={(e) => setCard(c.id, { brand: e.target.value })} />
-            )}
-            <div className="gfields">
-              <input className="field" placeholder="金額（例：5000 Ft）" aria-label="金額" value={c.amount} onChange={(e) => setCard(c.id, { amount: e.target.value })} />
-              <input className="field mono" placeholder="ギフトコード" aria-label="ギフトコード" autoComplete="off" spellCheck={false} value={c.code} onChange={(e) => setCard(c.id, { code: e.target.value })} />
-              <input className="field mono" placeholder="PIN（あれば）" aria-label="PIN" autoComplete="off" spellCheck={false} value={c.pin} onChange={(e) => setCard(c.id, { pin: e.target.value })} />
-              <input className="field" type="url" inputMode="url" placeholder="受け取りリンク https://…" aria-label="受け取りリンク" value={c.url} onChange={(e) => setCard(c.id, { url: e.target.value })} />
-            </div>
-            {c.url && !safeUrl(c.url) && <span className="status err">https:// から始まるリンクを入れてください</span>}
-            <div className="row">
-              <label className="btn sm" style={{ cursor: "pointer" }}>
-                {c.image ? "画像を変える" : "🖼 バーコード・チケットの画像"}
-                <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onImage(c.id, f); }} />
-              </label>
-              {c.image && <button className="btn sm ghost" onClick={() => setCard(c.id, { image: "" })}>画像を外す</button>}
-            </div>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            {c.image && <img className="gimg" src={c.image} alt="" />}
-          </div>
-        ))}
-        <div className="row">
-          <button className="btn sm" onClick={() => set((g) => ({ ...g, cards: [...g.cards, newCard()] }))}>＋ ギフトカード・チケットを埋め込む</button>
-          <button className="btn sm" onClick={() => set((g) => ({ ...g, cards: [...g.cards, newTicket()] }))}>＋ 🎟️ QRチケットを入れる</button>
-        </div>
-      </div>
+      <CardsEditor cards={gift.cards} date={date} toast={toast} onChange={(fn) => set((g) => ({ ...g, cards: fn(g.cards) }))} />
+
+      <OpenStyle gift={gift} set={set} />
+
       <button className="btn primary" style={{ alignSelf: "flex-start" }} onClick={() => onPreview(gift)}>👀 開けたときの見た目をプレビュー</button>
     </section>
+  );
+}
+
+/** ギフトカード・QRチケットの編集（日付の扉とひみつの扉で共通） */
+function CardsEditor({ cards, date, toast, onChange }: { cards: GiftCard[]; date: string; toast: (m: string) => void; onChange: (fn: (l: GiftCard[]) => GiftCard[]) => void }) {
+  const setCard = (id: string, patch: Partial<GiftCard>) => onChange((l) => l.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  async function onImage(id: string, file: File) {
+    try { setCard(id, { image: await fitImage(file) }); } catch { toast("この画像は読み込めませんでした。JPEG か PNG を選んでください"); }
+  }
+  return (
+    <div className="gcards-ed">
+          <span className="label">ギフトカード・チケット</span>
+          {cards.map((c) => c.ticket ? (
+            <div key={c.id} className="custom ticket-ed">
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                <span className="ticket-tag">🎟️ QRチケット</span>
+                <input className="field" style={{ flex: 1 }} placeholder="チケットの名前（例：肩もみ券）" aria-label="チケットの名前" value={c.brand} onChange={(e) => setCard(c.id, { brand: e.target.value })} />
+                <button className="xbtn" aria-label="チケットを外す" onClick={() => onChange((l) => l.filter((y) => y.id !== c.id))}>×</button>
+              </div>
+              <span className="label">デザイン</span>
+              <div className="tstyles" role="group" aria-label="チケットのデザイン">
+                {TICKET_STYLES.map((s) => (
+                  <button key={s.id} type="button" aria-pressed={ticketStyle(c.style, date) === s.id} onClick={() => setCard(c.id, { style: s.id })}>
+                    <TicketArt name={c.brand} date={date} style={s.id} />
+                    {s.name}
+                  </button>
+                ))}
+              </div>
+              <span className="status">開けると受け取る人の「わたしのチケット」に入ります。会ったときにその QR をスマホのカメラで読んで「使用済み」にすると、相手の一覧から消えます。</span>
+            </div>
+          ) : (
+            <div key={c.id} className="custom" style={{ "--b": brandOf(c.brand).color } as React.CSSProperties}>
+              <div className="row" style={{ flexWrap: "nowrap" }}>
+                <select className="field" aria-label="種類" style={{ flex: 1 }} value={BRANDS.some((b) => b.name === c.brand) ? c.brand : "__other"}
+                  onChange={(e) => setCard(c.id, { brand: e.target.value === "__other" ? "" : e.target.value })}>
+                  {BRANDS.map((b) => <option key={b.name} value={b.name}>{b.icon} {b.name}</option>)}
+                  <option value="__other">🎟️ その他・手作りチケット</option>
+                </select>
+                <button className="xbtn" aria-label="ギフトカードを外す" onClick={() => onChange((l) => l.filter((y) => y.id !== c.id))}>×</button>
+              </div>
+              {!BRANDS.some((b) => b.name === c.brand) && (
+                <input className="field" placeholder="名前（例：特製お寿司ご招待券）" aria-label="カードの名前" value={c.brand} onChange={(e) => setCard(c.id, { brand: e.target.value })} />
+              )}
+              <div className="gfields">
+                <input className="field" placeholder="金額（例：5000 Ft）" aria-label="金額" value={c.amount} onChange={(e) => setCard(c.id, { amount: e.target.value })} />
+                <input className="field mono" placeholder="ギフトコード" aria-label="ギフトコード" autoComplete="off" spellCheck={false} value={c.code} onChange={(e) => setCard(c.id, { code: e.target.value })} />
+                <input className="field mono" placeholder="PIN（あれば）" aria-label="PIN" autoComplete="off" spellCheck={false} value={c.pin} onChange={(e) => setCard(c.id, { pin: e.target.value })} />
+                <input className="field" type="url" inputMode="url" placeholder="受け取りリンク https://…" aria-label="受け取りリンク" value={c.url} onChange={(e) => setCard(c.id, { url: e.target.value })} />
+              </div>
+              {c.url && !safeUrl(c.url) && <span className="status err">https:// から始まるリンクを入れてください</span>}
+              <div className="row">
+                <label className="btn sm" style={{ cursor: "pointer" }}>
+                  {c.image ? "画像を変える" : "🖼 バーコード・チケットの画像"}
+                  <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onImage(c.id, f); }} />
+                </label>
+                {c.image && <button className="btn sm ghost" onClick={() => setCard(c.id, { image: "" })}>画像を外す</button>}
+              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {c.image && <img className="gimg" src={c.image} alt="" />}
+            </div>
+          ))}
+          <div className="row">
+            <button className="btn sm" onClick={() => onChange((l) => [...l, newCard()])}>＋ ギフトカード・チケットを埋め込む</button>
+            <button className="btn sm" onClick={() => onChange((l) => [...l, newTicket()])}>＋ 🎟️ QRチケットを入れる</button>
+          </div>
+        </div>
   );
 }
 
@@ -409,5 +423,150 @@ function ChangePassword({ cal, saveMeta, toast }: { cal: Calendar; saveMeta: (p:
       <button className="btn sm primary">変える</button>
       <button type="button" className="btn sm ghost" onClick={close}>やめる</button>
     </form>
+  );
+}
+
+/* ───────── 開け方の演出 ───────── */
+
+function OpenStyle({ gift, set }: { gift: Gift; set: (fn: (g: Gift) => Gift) => void }) {
+  const reveal = gift.reveal ?? "";
+  const effect = gift.effect ?? "";
+  const quiz = gift.quiz ?? { q: "", hint: "", a: [] };
+  const [answers, setAnswers] = useState(quiz.a.join(" / "));
+  const setQuiz = (patch: Partial<Quiz>) => set((g) => ({ ...g, quiz: { ...(g.quiz ?? { q: "", hint: "", a: [] }), ...patch } }));
+  return (
+    <div className="openstyle">
+      <span className="label">開け方</span>
+      <div className="choices" role="group" aria-label="開け方">
+        {REVEALS.map((r) => (
+          <button key={r.id || "plain"} type="button" aria-pressed={reveal === r.id} onClick={() => set((g) => ({ ...g, reveal: r.id }))}>
+            <b>{r.name}</b><small>{r.note}</small>
+          </button>
+        ))}
+      </div>
+      {reveal === "quiz" && (
+        <div className="quiz-ed">
+          <input className="field" placeholder="質問（例：はじめてデートした場所は？）" aria-label="合言葉の質問" value={quiz.q} onChange={(e) => setQuiz({ q: e.target.value })} />
+          <input className="field" placeholder="答え（いくつかあるときは / で区切る）" aria-label="合言葉の答え" value={answers} autoComplete="off"
+            onChange={(e) => { setAnswers(e.target.value); setQuiz({ a: e.target.value.split(/[/／、,\n]/).map((x) => x.trim()).filter(Boolean) }); }} />
+          <input className="field" placeholder="ヒント（3回まちがえると出ます）" aria-label="ヒント" value={quiz.hint} onChange={(e) => setQuiz({ hint: e.target.value })} />
+          <span className={`status${quiz.a.length ? "" : " err"}`}>{quiz.a.length ? "ひらがな・カタカナ、全角・半角、大文字・小文字、空白の違いは気にしません。答えは受け取る人には届きません。" : "答えを入れてください（空のままだと、何を入れても開きます）"}</span>
+        </div>
+      )}
+      <span className="label">開いた瞬間</span>
+      <div className="choices" role="group" aria-label="開いた瞬間に降らせるもの">
+        {EFFECTS.map((f) => (
+          <button key={f.id || "confetti"} type="button" aria-pressed={effect === f.id} onClick={() => set((g) => ({ ...g, effect: f.id }))}>
+            <span className={`fx-chip fx-chip-${f.id || "confetti"}`} aria-hidden /><b>{f.name}</b>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** 準備画面のプレビュー：開け方の演出もそのまま試せる（扉は開封済みにならない） */
+function PreviewFlow({ g, onClose, toast, secret = false }: { g: ShownGift & { reveal?: RevealKind; quiz?: Quiz | null }; onClose: () => void; toast: (m: string) => void; secret?: boolean }) {
+  const [stage, setStage] = useState<"gate" | "open">(g.reveal === "ribbon" || g.reveal === "quiz" ? "gate" : "open");
+  if (stage === "gate" && g.reveal === "ribbon") return <RibbonGate date={g.date} onCancel={onClose} onDone={() => setStage("open")} />;
+  if (stage === "gate" && g.reveal === "quiz") {
+    const ans = g.quiz?.a ?? [];
+    return (
+      <QuizGate date={g.date} q={g.quiz?.q ?? ""} hint={g.quiz?.hint ?? ""} onCancel={onClose}
+        check={async (a) => {
+          const ok = !ans.some((x) => normAnswer(x)) || ans.some((x) => normAnswer(x) && normAnswer(x) === normAnswer(a));
+          if (ok) setStage("open");
+          return ok ? "ok" : "wrong";
+        }} />
+    );
+  }
+  return <Reveal g={g} preview scratch={g.reveal === "scratch"} secret={secret} label={secret ? "ひみつの扉" : undefined} onClose={onClose} toast={toast} />;
+}
+
+/** サーバーの surprise.norm_answer と同じそろえ方 */
+function normAnswer(t: string) {
+  return t.normalize("NFKC").replace(/\s/g, "").toLowerCase().replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60));
+}
+
+/* ───────── 開けるほど見える写真とひみつの扉 ───────── */
+
+function Extras({ cal, gifts, saveMeta, toast }: { cal: Calendar; gifts: Gift[]; saveMeta: (p: Partial<Calendar>) => Promise<void>; toast: (m: string) => void }) {
+  const doors = gifts.filter((g) => g.active || g.opened_at).length;
+  const [busy, setBusy] = useState(false);
+  const [sec, setSec] = useState<Secret | null>(cal.secret ?? null);
+  const [preview, setPreview] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastDate = [...gifts].map((g) => g.date).sort().pop() ?? todayIn(cal.timezone);
+  const p = cal.puzzle;
+
+  const editSecret = (fn: (s: Secret) => Secret) => {
+    setSec((s) => {
+      if (!s) return s;
+      const next = fn(s);
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => { saveMeta({ secret: next }); }, SAVE_DELAY);
+      return next;
+    });
+  };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
+
+  async function onPhoto(file: File) {
+    setBusy(true);
+    try {
+      const pz = await makePuzzle(file, doors);
+      await saveMeta({ puzzle: pz });
+      toast(`写真を ${pz.pieces.length} ピースに分けました`);
+    } catch { toast("この画像は読み込めませんでした。JPEG か PNG を選んでください"); }
+    setBusy(false);
+  }
+
+  const ordered = p ? [...p.pieces].sort((a, b) => a.i - b.i) : [];
+  return (
+    <section className="gsec extras">
+      <h3 className="gsub">開けるほど見える写真と、ひみつの扉</h3>
+      <p className="status">扉を開けるたびに写真が少しずつ見えてきて、全部開けると「ひみつの扉」が現れます。どちらか片方だけでも使えます。</p>
+
+      <span className="label">写真</span>
+      {p ? (
+        <div className="pz-ed">
+          <div className="pz done" style={{ aspectRatio: `${p.w} / ${p.h}`, gridTemplateColumns: `repeat(${p.cols}, 1fr)` }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {ordered.map((x) => <img key={x.i} src={x.img} alt="" />)}
+          </div>
+          <span className="status">{p.cols}×{p.rows}＝{p.pieces.length} ピース。いまオンの扉は {doors} こです。{doors > p.pieces.length ? "扉のほうが多いので、ピースが増えない扉があります。写真を入れ直すと、扉の数に合わせて分け直します。" : ""}</span>
+        </div>
+      ) : <span className="status">二人の写真などを1枚選んでください。扉の数に合わせて自動で分けます。まだ開けていない部分の画像は、受け取る人のスマホに届きません。</span>}
+      <div className="row">
+        <label className="btn sm" style={{ cursor: "pointer" }} aria-disabled={busy}>
+          {busy ? "分けています…" : p ? "写真を入れ直す" : "＋ 写真を選ぶ"}
+          <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) onPhoto(f); }} />
+        </label>
+        {p && <button className="btn sm ghost" onClick={() => saveMeta({ puzzle: null })}>写真を外す</button>}
+      </div>
+
+      <span className="label">ひみつの扉</span>
+      {!sec ? (
+        <button className="btn sm" style={{ alignSelf: "flex-start" }} onClick={() => { const s: Secret = { emoji: "💎", title: "", message: "", cards: [] }; setSec(s); saveMeta({ secret: s }); }}>＋ ひみつの扉をつくる</button>
+      ) : cal.secret_opened_at ? (
+        <div className="glock">
+          <span className="ge">{sec.emoji}</span>
+          <div><b>{sec.title || "（タイトルなし）"}</b> <span className="opened-tag">開封済み</span>{sec.message && <p>{sec.message}</p>}</div>
+        </div>
+      ) : (
+        <div className="secret-ed">
+          <div className="glyphs left">
+            {GIFT_EMOJIS.map((e) => <button key={e} aria-pressed={sec.emoji === e} onClick={() => editSecret((s) => ({ ...s, emoji: e }))}>{e}</button>)}
+          </div>
+          <input className="field" placeholder="タイトル（例：全部開けてくれてありがとう）" aria-label="ひみつの扉のタイトル" value={sec.title} onChange={(e) => editSecret((s) => ({ ...s, title: e.target.value }))} />
+          <textarea className="field" placeholder="メッセージ" aria-label="ひみつの扉のメッセージ" value={sec.message} onChange={(e) => editSecret((s) => ({ ...s, message: e.target.value }))} />
+          <CardsEditor cards={sec.cards} date={lastDate} toast={toast} onChange={(fn) => editSecret((s) => ({ ...s, cards: fn(s.cards) }))} />
+          <div className="row">
+            <button className="btn primary" onClick={() => setPreview(true)}>👀 ひみつの扉をプレビュー</button>
+            <button className="btn sm danger" onClick={() => { if (timer.current) clearTimeout(timer.current); setSec(null); saveMeta({ secret: null }); }}>ひみつの扉をなくす</button>
+          </div>
+        </div>
+      )}
+      {preview && sec && <PreviewFlow g={{ date: lastDate, ...sec, effect: "sparkle" }} secret onClose={() => setPreview(false)} toast={toast} />}
+    </section>
   );
 }
