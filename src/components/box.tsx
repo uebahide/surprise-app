@@ -69,10 +69,11 @@ export function TreatBox({ dates, today, info, onTap, opening, shake, title, sty
               <span className="tray" aria-hidden>
                 <span className="cup">{open ? x.emoji ?? "✨" : ""}</span>
               </span>
-              {kind === "arch" && <><span className="flap fl" aria-hidden /><span className="flap fr" aria-hidden /></>}
+              {kind === "arch" && <><span className="flap fl" aria-hidden><i className="fback" /></span><span className="flap fr" aria-hidden><i className="fback" /></span></>}
               <span className={kind === "arch" ? "tlabel" : "flap"} aria-hidden>
                 <span className="tnum"><span className={main && date.slice(0, 7) !== main ? "mm" : undefined}>{main && date.slice(0, 7) !== main && <small>{m}/</small>}{d}</span></span>
                 {!x.opened && !x.locked && <span className="tglint" />}
+                {kind !== "arch" && kind !== "present" && <i className="fback" />}
               </span>
             </button>
           );

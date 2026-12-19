@@ -938,3 +938,19 @@ body:has(.xmas){background:#0a2c20}
 /* まるい窓：ぐるりと切れ目 */
 .s-round .twin .flap::after{inset:0;border:0;border-radius:0;filter:drop-shadow(.8px .9px 0 rgba(255,255,255,.45));
   background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48.6' fill='none' stroke='rgba(60,35,15,.7)' stroke-width='1.4' stroke-dasharray='7 2.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+/* 開けた扉は消さずに、開いたまま残す（裏は印刷のない厚紙）。filter は 3D を平らにするので使わない */
+.twin .flap{backface-visibility:visible;transform-style:preserve-3d}
+.twin .flap>*:not(.fback),.twin .flap::before,.twin .flap::after{backface-visibility:hidden}
+.twin .fback{position:absolute;inset:0;border-radius:inherit;backface-visibility:hidden;transform:rotateY(180deg) translateZ(1px);
+  background:linear-gradient(100deg,#cfc1a9,#efe6d6 60%,#e2d6c1);box-shadow:inset 0 0 0 1px rgba(0,0,0,.1),inset 0 0 12px rgba(120,90,50,.2),-3px 2px 5px rgba(0,0,0,.3)}
+.twin.open{z-index:2}
+.twin.open .flap,.twin.open:hover .flap{transform:rotateY(-104deg)}
+.twin.open .flap::before,.twin.open .flap::after,.twin.open .flap .tnum{visibility:hidden}
+.s-arch .twin.open .fl,.s-arch .twin.open:hover .fl{transform:rotateY(-108deg)}
+.s-arch .twin.open .fr,.s-arch .twin.open:hover .fr{transform:rotateY(108deg)}
+.s-round .twin .flap{transform-origin:0 50%}
+.s-round .twin:hover .flap{transform:rotateY(-12deg)}
+.s-round .twin.open .flap,.s-round .twin.open:hover .flap{transform:rotateY(-104deg)}
+/* プレゼントのふたは、小さくして角に立てかけておく */
+.s-present .twin.open .flap,.s-present .twin.open:hover .flap{transform:translate(34%,34%) rotate(16deg) scale(.5);opacity:1;box-shadow:0 3px 5px rgba(0,0,0,.3)}
+.s-present .twin.open .flap::before,.s-present .twin.open .flap::after,.s-present .twin.open .flap .tnum{visibility:visible}
