@@ -839,7 +839,7 @@ img{max-width:100%}
 /* クリスマスの週は赤い箱に金 */
 .xmas .tbox.s-mix,.xmas .tbox.s-arch{--box:#c8343a;--box2:#8f1d25}
 .xmas .tbox-tag{color:#8f1d25}
-.xmas .twin .flap{outline-color:rgba(240,206,128,.85)}
+
 .xmas .twin.p0 .tnum,.xmas .twin.p2 .tnum{color:#f8e3b0}
 body:has(.xmas){background:#0a2c20}
 .twin .tnum small{letter-spacing:-.02em}
@@ -915,3 +915,26 @@ body:has(.xmas){background:#0a2c20}
 .boxpick-mini .tbox-lid{height:30px}
 .twin .tnum>span{white-space:nowrap}
 .s-arch .tnum>span{display:flex;align-items:baseline;justify-content:center}
+/* リアルなミシン目：白い点線ではなく、厚紙に入った切れ込み（暗い切れ目＋紙の盛り上がり）。蝶番側は折り筋だけ */
+.tbox::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:.22;mix-blend-mode:multiply;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .3 0 0 0 0 .25 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
+.twin .flap{outline:0}
+.twin.open .tray{outline:1.5px solid rgba(238,224,198,.85);outline-offset:-1.5px}
+/* いろいろな窓：角はほぼ直角、上・右・下が切れ目、左が折り筋 */
+.s-mix .twin,.s-mix .twin .tray,.s-mix .twin .flap,.s-mix .twin .tglint{border-radius:3px}
+.s-mix .twin .flap{box-shadow:inset 1px 0 0 rgba(0,0,0,.16),inset 2px 0 0 rgba(255,255,255,.14)}
+.s-mix .twin .flap::before{content:"";position:absolute;inset:0;pointer-events:none;filter:drop-shadow(.8px .9px 0 rgba(255,255,255,.42));
+  background:
+    repeating-linear-gradient(90deg,rgba(40,10,20,.62) 0 7px,transparent 7px 9.5px) 0 0/100% 1.4px no-repeat,
+    repeating-linear-gradient(90deg,rgba(40,10,20,.62) 0 7px,transparent 7px 9.5px) 0 100%/100% 1.4px no-repeat,
+    repeating-linear-gradient(0deg,rgba(40,10,20,.62) 0 7px,transparent 7px 9.5px) 100% 0/1.4px 100% no-repeat}
+/* アーチの扉：アーチの上と下・真ん中が切れ目、左右が折り筋 */
+.s-arch .twin::after{inset:0;border:0;filter:drop-shadow(.8px .9px 0 rgba(255,255,255,.42));
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cg fill='none' vector-effect='non-scaling-stroke'%3E%3Cpath d='M1 33 A49 32 0 0 1 99 33 M1 99.2 H99' stroke='rgba(40,10,20,.62)' stroke-width='1.4' stroke-dasharray='7 2.5' vector-effect='non-scaling-stroke'/%3E%3Cpath d='M1 33 V99 M99 33 V99' stroke='rgba(0,0,0,.2)' stroke-width='1' vector-effect='non-scaling-stroke'/%3E%3C/g%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
+.s-arch .twin .fl{border-right:0}
+.s-arch .twin .fr{border-left:0}
+.s-arch .twin .fl::after{content:"";position:absolute;top:1%;bottom:1%;right:-.7px;width:1.4px;filter:drop-shadow(.8px 0 0 rgba(255,255,255,.42));
+  background:repeating-linear-gradient(0deg,rgba(40,10,20,.62) 0 7px,transparent 7px 9.5px)}
+/* まるい窓：ぐるりと切れ目 */
+.s-round .twin .flap::after{inset:0;border:0;border-radius:0;filter:drop-shadow(.8px .9px 0 rgba(255,255,255,.45));
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='50' r='48.6' fill='none' stroke='rgba(60,35,15,.7)' stroke-width='1.4' stroke-dasharray='7 2.5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") 0 0/100% 100% no-repeat}
