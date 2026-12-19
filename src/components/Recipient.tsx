@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { XmasBg, XmasRibbon, isXmasWeek } from "./xmas";
 import { Confetti, DoorMonth, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { TicketArt } from "./TicketArt";
 import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
@@ -59,6 +60,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
 
   const byDate = new Map(cal.gifts.map((g) => [g.date, g]));
   const today = cal.today;
+  const xmas = isXmasWeek(today);
   const waiting = cal.gifts.filter((g) => !g.opened && g.ready).length;
   const next = cal.gifts.find((g) => !g.opened && !g.ready);
 
@@ -105,25 +107,35 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   async function openSecret() {
     const s = cal.secret;
     if (!s) return;
-    if (s.opened) { setSecretShown({ date: s.date ?? today, emoji: s.emoji, title: s.title, message: s.message, cards: s.cards, effect: "sparkle" }); return; }
+    if (s.opened) { setSecretShown({ date: s.date ?? today, emoji: s.emoji, title: s.title, message: s.message, cards: s.cards, photos: s.photos, effect: "sparkle" }); return; }
     const { data, error } = await supabase.rpc("open_secret", { p_token: token });
     if (error || !data) { toast(error?.message?.includes("まだ") ? "全部の扉を開けると開きます" : "開けられませんでした。通信状態を確認してください"); return; }
     const o = data as RecipientSecret & { opened: true };
     setCal((c) => ({ ...c, secret: o }));
-    setSecretShown({ date: o.date ?? today, emoji: o.emoji, title: o.title, message: o.message, cards: o.cards, effect: "sparkle" });
+    setSecretShown({ date: o.date ?? today, emoji: o.emoji, title: o.title, message: o.message, cards: o.cards, photos: o.photos, effect: "sparkle" });
     if (o.cards.some((c) => c.ticket)) loadTickets();
   }
 
   return (
-    <main className="wrap">
+    <main className={`wrap${xmas ? " xmas" : ""}`}>
+      {xmas && <XmasBg />}
       <article className="sheet gcal" style={{ "--c": cal.color } as React.CSSProperties}>
-        <div className="ghead">
-          <span className="mini-door big" aria-hidden><i /></span>
-          <div className="gtitle">
-            <span className="label">サプライズカレンダー</span>
+        {xmas ? (
+          <div className="ghead xmas-head">
+            <span className="xmas-kicker">Merry</span>
+            <span className="xmas-word">Christmas</span>
             <h2>{cal.title || (cal.recipient_name ? `${cal.recipient_name}へのドア` : "あなたへのドア")}</h2>
+            <XmasRibbon />
           </div>
-        </div>
+        ) : (
+          <div className="ghead">
+            <span className="mini-door big" aria-hidden><i /></span>
+            <div className="gtitle">
+              <span className="label">サプライズカレンダー</span>
+              <h2>{cal.title || (cal.recipient_name ? `${cal.recipient_name}へのドア` : "あなたへのドア")}</h2>
+            </div>
+          </div>
+        )}
         <p className="gnote">
           {waiting > 0 ? <>開けられるドアが <b>{waiting}</b> つあります 🎀</> : next ? <>次のドアが開くまで、もう少し待っててね</> : cal.gifts.length ? "用意されたギフトはすべて開けました" : "まだギフトが入っていません"}
         </p>

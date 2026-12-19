@@ -71,6 +71,7 @@ function view(g: Gift, show: boolean) {
     reveal: g.reveal || "plain", effect: g.effect || "confetti",
     ...(g.reveal === "quiz" && g.quiz ? { quiz: { question: g.quiz.q, answers: g.quiz.a, hint: g.quiz.hint } } : {}),
     cards: cardsView(g.cards, show),
+    photos: g.photos?.length ?? 0, // 写真はアプリの準備画面で入れる。ここでは枚数だけ
   };
 }
 
@@ -105,7 +106,7 @@ export const mcpHandler = createMcpHandler(
         try {
           const c = pick(await listCalendars(), calendar);
           const gifts = (await listGifts(c.id)).filter((g) => (!from || g.date >= from) && (!to || g.date <= to));
-          const secret = c.secret ? { opened: !!c.secret_opened_at, emoji: c.secret.emoji, title: c.secret.title, message: c.secret.message, cards: cardsView(c.secret.cards ?? [], !!show_codes) } : null;
+          const secret = c.secret ? { opened: !!c.secret_opened_at, emoji: c.secret.emoji, title: c.secret.title, message: c.secret.message, cards: cardsView(c.secret.cards ?? [], !!show_codes), photos: c.secret.photos?.length ?? 0 } : null;
           const puzzle = c.puzzle ? { pieces: c.puzzle.pieces.length, grid: `${c.puzzle.cols}x${c.puzzle.rows}` } : null;
           return ok({ calendar: c.title, gifts: gifts.map((g) => view(g, !!show_codes)), secret, puzzle });
         } catch (e) { return fail((e as Error).message); }
@@ -180,11 +181,12 @@ export const mcpHandler = createMcpHandler(
                 const same = (cur.cards ?? []).find((o) => o.image && o.brand === x.brand && (o.code ?? "") === code);
                 return { ...newCard(x.brand), amount: x.amount ?? "", code, pin: x.pin ?? "", url: x.url ?? "", image: same?.image ?? "" };
               }) : cur.cards,
+              photos: cur.photos ?? [], // 写真は準備画面で入れたものをそのまま残す
             };
           }
           const { error } = await db().from("calendars").update({ secret: next }).eq("id", c.id).eq("user_id", owner());
           if (error) return fail(`保存できませんでした: ${error.message}`);
-          return ok({ calendar: c.title, result: remove ? "ひみつの扉を外しました" : "ひみつの扉を保存しました", secret: next });
+          return ok({ calendar: c.title, result: remove ? "ひみつの扉を外しました" : "ひみつの扉を保存しました", secret: next && { ...next, cards: cardsView(next.cards, false), photos: next.photos.length } });
         } catch (e) { return fail((e as Error).message); }
       },
     );

@@ -25,6 +25,7 @@ export type Gift = {
   reveal?: Reveal; // 開け方の演出
   effect?: Effect; // 開いた瞬間に降らせるもの
   quiz?: Quiz | null; // reveal が quiz のときの合言葉
+  photos?: string[]; // 手紙の下に並べる写真 (data URL、6枚まで)
 };
 
 /** 開け方：ふつう / こすって削る / 長押しでリボン / 合言葉 / ほかの演出とミニゲーム（components/effects の REVEALS） */
@@ -38,7 +39,7 @@ export type Quiz = { q: string; hint: string; a: string[] };
 export type Puzzle = { w: number; h: number; cols: number; rows: number; pieces: { i: number; img: string }[] };
 
 /** ひみつの扉の中身 */
-export type Secret = { emoji: string; title: string; message: string; cards: GiftCard[] };
+export type Secret = { emoji: string; title: string; message: string; cards: GiftCard[]; photos?: string[] };
 
 /** 準備画面のパスワード（ハッシュのみ） */
 export type GiftLock = { salt: string; hash: string };
@@ -61,7 +62,7 @@ export type Calendar = {
 /** 受け取る人に見えるギフト。開けるまで中身は届かない */
 export type RecipientGift =
   | { date: string; opened: false; ready: boolean; reveal?: Reveal; quiz?: { q: string; hint: string } }
-  | { date: string; opened: true; opened_at: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect };
+  | { date: string; opened: true; opened_at: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect; photos?: string[] };
 
 /** 受け取る人に見える写真：開けた扉の割合ぶんのピースだけ */
 export type RecipientPuzzle = { w: number; h: number; cols: number; rows: number; total: number; pieces: { i: number; img: string }[] };
