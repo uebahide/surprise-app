@@ -983,3 +983,19 @@ body:has(.xmas){background:#0a2c20}
 .s-mix .twin.p1 .tnum{padding:6px 8px;font-size:clamp(.95rem,4.4vw,1.25rem)}
 .s-arch .tnum>span{font-size:clamp(.8rem,3.8vw,1.1rem)}
 .boxpick-mini .tbox-lid{display:none}
+
+/* 受け取る人が自分で箱の見た目を選ぶ */
+.boxpick-allow{margin-top:12px}
+.boxpick-open{display:block;margin:12px auto 0}
+.boxpick-pop{width:min(460px,100%);align-items:stretch}
+.boxpick-pop h2,.boxpick-pop .gmsg{text-align:center}
+.boxpick-pop .boxpick-item:disabled{opacity:.6}
+.boxpick-pop > .btn{justify-content:center;text-align:center}
+
+/* ノーマル（曜日つきカレンダー）の見本 */
+.plainmini{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;padding:8px;height:100%;background:var(--paper);border:1px solid var(--line);border-radius:10px;align-content:start}
+.plainmini span{display:flex;align-items:center;justify-content:center;font-size:.55rem;height:18px;border-radius:5px}
+.plainmini .pw{color:var(--muted,#888);height:12px}
+.plainmini .pd{background:var(--soft);color:var(--muted,#888)}
+.plainmini .pd.has{background:var(--c);color:#fff;font-weight:700}
+.plainmini .pd.open{background:color-mix(in srgb,var(--c) 18%,#fff);font-size:.7rem}

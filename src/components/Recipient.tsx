@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { XmasBg, XmasRibbon, isXmasWeek } from "./xmas";
-import { TreatBox } from "./box";
+import { BoxChoices, TreatBox } from "./box";
 import { Confetti, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { TicketArt } from "./TicketArt";
 import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
@@ -29,6 +29,19 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   const [scratch, setScratch] = useState<boolean | "frost">(false);
   const [gate, setGate] = useState<{ kind: GateKind | "quiz"; date: string; q: string; hint: string } | null>(null);
   const [secretShown, setSecretShown] = useState<ShownGift | null>(null);
+  const [picking, setPicking] = useState(false);
+  const [pickBusy, setPickBusy] = useState(false);
+
+  // 贈る側が許可しているときだけ、受け取る人が箱の見た目を変えられる
+  async function pickStyle(id: string) {
+    if (id === cal.box_style) { setPicking(false); return; }
+    setPickBusy(true);
+    const { error } = await supabase.rpc("set_box_style", { p_token: token, p_style: id });
+    setPickBusy(false);
+    if (error) { toast("変えられませんでした。通信状態を確認してください"); refresh(); return; }
+    setCal((c) => ({ ...c, box_style: id }));
+    setPicking(false);
+  }
 
   // 扉を開けたら、写真のピースとひみつの扉の状態を読み直す（新しいピースはこのとき初めて届く）
   const refresh = useCallback(async () => {
@@ -151,6 +164,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
           opening={opening}
           shake={shake}
         />
+        {cal.box_pick && <button className="btn sm boxpick-open" onClick={() => setPicking(true)}>箱のデザインを変える</button>}
         {(cal.puzzle || cal.secret) && (
           <PuzzleBoard p={cal.puzzle} opened={cal.doors_opened ?? 0} total={cal.doors_total ?? 0} secret={cal.secret && { opened: cal.secret.opened, ready: cal.secret.opened || cal.secret.ready }} onSecret={openSecret} />
         )}
@@ -161,6 +175,17 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       {gate?.kind === "ribbon" && <RibbonGate date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
       {gate && gate.kind !== "ribbon" && gate.kind !== "quiz" && <Gate kind={gate.kind} date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
       {gate?.kind === "quiz" && <QuizGate date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => open(gate.date, a)} />}
+
+      {picking && (
+        <div className="gover" role="dialog" aria-modal="true" aria-label="箱のデザイン" onClick={() => setPicking(false)} style={{ "--c": cal.color } as React.CSSProperties}>
+          <div className="gpop boxpick-pop" onClick={(e) => e.stopPropagation()}>
+            <h2>箱のデザイン</h2>
+            <p className="gmsg">好きな見た目をえらんでね。あとからいつでも変えられます。</p>
+            <BoxChoices cur={cal.box_style} color={cal.color} today={today} onPick={pickStyle} busy={pickBusy} />
+            <button className="btn" onClick={() => setPicking(false)}>とじる</button>
+          </div>
+        </div>
+      )}
 
       {wallet && (
         <div className="gover" role="dialog" aria-modal="true" aria-label="わたしのチケット" onClick={() => { setWallet(false); setShowing(null); }} style={{ "--c": cal.color } as React.CSSProperties}>

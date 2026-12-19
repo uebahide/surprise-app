@@ -58,6 +58,7 @@ export type Calendar = {
   secret?: Secret | null;
   secret_opened_at?: string | null;
   box_style?: string; // 受け取る人の画面のお菓子箱の見た目（components/box の BOX_STYLES）
+  box_pick?: boolean; // 受け取る人が自分で見た目を選べるか
   oshi_id?: string | null; // 推しノートの推し。誕生日・記念日をそこから読む
 };
 
@@ -74,7 +75,7 @@ export type RecipientSecret =
 
 export type RecipientCalendar = {
   title: string; recipient_name: string; color: string; today: string; gifts: RecipientGift[];
-  puzzle?: RecipientPuzzle; secret?: RecipientSecret; doors_total?: number; doors_opened?: number; box_style?: string;
+  puzzle?: RecipientPuzzle; secret?: RecipientSecret; doors_total?: number; doors_opened?: number; box_style?: string; box_pick?: boolean;
 };
 
 /** 受け取る人の「わたしのチケット」（未使用のものだけ） */

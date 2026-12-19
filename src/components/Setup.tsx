@@ -13,7 +13,7 @@ import type { Calendar, Gift, GiftCard, Quiz, Reveal as RevealKind, Secret } fro
 import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
 import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
-import { BOX_STYLES, TreatBox } from "./box";
+import { BoxChoices } from "./box";
 import { REMIND_DAYS, daysLabel, specialDays, type OshiLite, type SpecialDay } from "@/lib/oshiDates";
 
 const SAVE_DELAY = 600;
@@ -263,24 +263,16 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
 
 /** 受け取る人の画面のお菓子箱の見た目。小さな見本で選ぶ */
 function BoxPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; saveMeta: (p: Partial<Calendar>) => void }) {
-  const cur = cal.box_style || "mix";
-  const ym = today.slice(0, 8);
-  const info = (d: string) => { const n = +d.slice(8); return { has: n % 5 !== 4, opened: n === 1 || n === 2, locked: false, emoji: n === 1 ? "💌" : "🍫" }; };
   return (
     <section className="gsec">
       <h3 className="gsub">受け取る人の画面の見た目</h3>
       <p className="status">開けられる日の扉が、お菓子のアドベントカレンダーの窓になります。</p>
-      <div className="boxpick">
-        {BOX_STYLES.map((b) => (
-          <button key={b.id} type="button" className="boxpick-item" aria-pressed={cur === b.id} onClick={() => saveMeta({ box_style: b.id })}>
-            <div className="boxpick-mini" style={{ "--c": cal.color } as React.CSSProperties} aria-hidden>
-              <TreatBox today={`${ym}08`} info={info} onTap={() => {}} style={b.id} title=" " fixed />
-            </div>
-            <b>{b.name}</b>
-            <span className="status">{b.desc}</span>
-          </button>
-        ))}
-      </div>
+      <BoxChoices cur={cal.box_style} color={cal.color} today={today} onPick={(id) => saveMeta({ box_style: id })} />
+      <label className="active-toggle boxpick-allow">
+        <input type="checkbox" checked={!!cal.box_pick} onChange={(e) => saveMeta({ box_pick: e.target.checked })} />
+        <span>受け取る人が自分で見た目を選べるようにする</span>
+      </label>
+      <p className="status">{cal.box_pick ? "受け取る人の画面に「箱のデザインを変える」ボタンが出ます。選ばれた見た目はここにも反映されます。" : "オフのあいだは、上で選んだ見た目で固定されます。"}</p>
     </section>
   );
 }

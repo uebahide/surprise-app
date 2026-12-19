@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { DoorMonth } from "./doors";
 
 /**
  * お菓子のアドベントカレンダーの箱。ミシン目の小窓に日付があり、
@@ -11,12 +12,13 @@ import { useState } from "react";
 export type BoxInfo = { has: boolean; opened: boolean; locked: boolean; emoji?: string };
 
 /** 箱の見た目 */
-export type BoxStyle = "mix" | "arch" | "round" | "present";
+export type BoxStyle = "mix" | "arch" | "round" | "present" | "plain";
 export const BOX_STYLES: { id: BoxStyle; name: string; desc: string }[] = [
   { id: "mix", name: "いろいろな柄", desc: "四角い窓、柄がひとつずつちがう" },
   { id: "arch", name: "アーチの扉", desc: "同じ形の扉が真ん中から開く" },
   { id: "round", name: "まるい窓", desc: "クラフト紙の箱に丸いミシン目" },
   { id: "present", name: "小さなプレゼント", desc: "リボンのふたを持ち上げる" },
+  { id: "plain", name: "ノーマル", desc: "曜日つきのふつうのカレンダー" },
 ];
 
 /** 日付から決まる 0〜1 の値（並び替えと大きさ用） */
@@ -27,7 +29,7 @@ function hash(s: string, salt = 0) {
 }
 
 
-export function TreatBox({ today, info, onTap, opening, shake, title, style = "mix", fixed = false }: {
+type BoxProps = {
   style?: BoxStyle | string;
   today: string;
   info: (date: string) => BoxInfo;
@@ -36,7 +38,35 @@ export function TreatBox({ today, info, onTap, opening, shake, title, style = "m
   shake?: string | null;
   title?: string;
   fixed?: boolean; // 見本用：月の切り替えを出さない
-}) {
+};
+
+/** 見た目に合わせて箱を出す。「ノーマル」だけは以前からの曜日つきカレンダー */
+export function TreatBox(props: BoxProps) {
+  if (props.style === "plain") {
+    if (props.fixed) return <PlainMini today={props.today} info={props.info} />;
+    return <DoorMonth today={props.today} info={props.info} onTap={props.onTap} opening={props.opening} shake={props.shake} />;
+  }
+  return <Box {...props} />;
+}
+
+/** ノーマルの見本（設定や選択画面の小さな絵） */
+function PlainMini({ today, info }: { today: string; info: (date: string) => BoxInfo }) {
+  const [y, m] = today.split("-").map(Number);
+  const lead = new Date(y, m - 1, 1).getDay();
+  const days = new Date(y, m, 0).getDate();
+  return (
+    <div className="plainmini">
+      {["日", "月", "火", "水", "木", "金", "土"].map((w) => <span key={w} className="pw">{w}</span>)}
+      {Array.from({ length: lead }, (_, i) => <span key={`e${i}`} />)}
+      {Array.from({ length: days }, (_, i) => {
+        const x = info(`${y}-${String(m).padStart(2, "0")}-${String(i + 1).padStart(2, "0")}`);
+        return <span key={i} className={`pd${x.has ? " has" : ""}${x.opened ? " open" : ""}`}>{x.opened ? x.emoji : i + 1}</span>;
+      })}
+    </div>
+  );
+}
+
+function Box({ today, info, onTap, opening, shake, title, style = "mix", fixed = false }: BoxProps) {
   const [ty, tm] = today.split("-").map(Number);
   const [ym, setYm] = useState({ y: ty, m: tm });
   const days = new Date(ym.y, ym.m, 0).getDate();
@@ -85,6 +115,26 @@ export function TreatBox({ today, info, onTap, opening, shake, title, style = "m
           );
         })}
       </div>
+    </div>
+  );
+}
+
+/** 4つの見た目を小さな見本つきで並べる（設定画面と、受け取る人が自分で選ぶときの両方で使う） */
+export function BoxChoices({ cur, color, today, onPick, busy }: { cur?: string; color?: string; today: string; onPick: (id: BoxStyle) => void; busy?: boolean }) {
+  const now = BOX_STYLES.some((b) => b.id === cur) ? cur : "mix";
+  const ym = today.slice(0, 8);
+  const info = (d: string) => { const n = +d.slice(8); return { has: n % 5 !== 4, opened: n === 1 || n === 2, locked: false, emoji: n === 1 ? "💌" : "🍫" }; };
+  return (
+    <div className="boxpick">
+      {BOX_STYLES.map((b) => (
+        <button key={b.id} type="button" className="boxpick-item" aria-pressed={now === b.id} disabled={busy} onClick={() => onPick(b.id)}>
+          <div className="boxpick-mini" style={{ "--c": color } as React.CSSProperties} aria-hidden inert>
+            <TreatBox today={`${ym}08`} info={info} onTap={() => {}} style={b.id} title=" " fixed />
+          </div>
+          <b>{b.name}</b>
+          <span className="status">{b.desc}</span>
+        </button>
+      ))}
     </div>
   );
 }
