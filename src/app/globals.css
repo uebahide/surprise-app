@@ -999,3 +999,7 @@ body:has(.xmas){background:#0a2c20}
 .plainmini .pd{background:var(--soft);color:var(--muted,#888)}
 .plainmini .pd.has{background:var(--c);color:#fff;font-weight:700}
 .plainmini .pd.open{background:color-mix(in srgb,var(--c) 18%,#fff);font-size:.7rem}
+
+/* 設定画面：受け取る人の見え方プレビュー */
+.boxprev-head{margin-top:18px}
+.boxprev{margin-top:8px}
