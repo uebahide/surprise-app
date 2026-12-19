@@ -23,7 +23,7 @@ const giftSchema = z.object({
   message: z.string().optional().describe("開けたときに出るメッセージ。改行可"),
   cards: z.array(cardSchema).optional().describe("埋め込むギフトカード・チケット。指定すると、その日のカードをこの内容で置き換える（同じブランド・コードのカードの画像は残す）"),
   active: z.boolean().optional().describe("false にすると、その日は受け取る人のカレンダーに出ず開けられない（中身は残る）。新規で省略すると true"),
-  reveal: z.enum(["plain", "scratch", "ribbon", "quiz"]).optional().describe("開け方。plain タップ / scratch 指でこすって削る / ribbon 長押しでリボンがほどける / quiz 合言葉（quiz も指定する）"),
+  reveal: z.enum(["plain", "scratch", "ribbon", "quiz", "shake", "envelope", "key", "balloon", "gacha", "frost", "memory", "catch", "slide", "timing", "whack", "maze", "numbers", "simon"]).optional().describe("開け方。plain タップ / scratch 指でこすって削る / ribbon 長押しでリボンがほどける / quiz 合言葉（quiz も指定する） / shake スマホをふる / envelope 封筒のシールをはがす / key 鍵を鍵穴にさす / balloon 風船をタップで割る / gacha ガチャを回す / frost くもりガラスを指でふく。ミニゲーム（クリアで開く）: memory 神経衰弱 / catch ハートキャッチ / slide スライドパズル / timing タイミング / whack もぐらたたき / maze 迷路 / numbers 数字タッチ / simon 順番おぼえ"),
   effect: z.enum(["confetti", "snow", "sparkle", "hearts"]).optional().describe("開いた瞬間に降らせるもの。confetti 紙吹雪 / snow 雪 / sparkle 金のきらめき / hearts ハート"),
   quiz: z.object({
     question: z.string().describe("質問（例: はじめてデートした場所は？）"),

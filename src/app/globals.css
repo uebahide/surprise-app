@@ -566,3 +566,150 @@ img{max-width:100%}
 .extras .pz{width:min(100%,280px)}
 .pz-ed,.secret-ed{display:flex;flex-direction:column;gap:8px}
 @media (prefers-reduced-motion: reduce){.secret-door .sd-door,.quiz-gate .field.shake{animation:none}}
+
+/* ───────── 開ける前の演出・ミニゲーム ───────── */
+.gpop.gate{gap:8px}
+.gate-title{font-size:1.15rem}
+.game-tag{font-size:.65rem;font-weight:800;letter-spacing:.2em;color:#fff;background:linear-gradient(90deg,#5b4bd6,#ff6fa8);border-radius:999px;padding:1px 10px}
+.gate button{-webkit-tap-highlight-color:transparent}
+
+/* ふる */
+.shake-box{position:relative;width:150px;height:130px;margin:16px 0 6px;border:0;padding:0;background:none}
+.shake-box .sb-body{position:absolute;left:10px;right:10px;bottom:0;height:90px;border-radius:10px;background:linear-gradient(160deg,#ff8fb8,#e0538a)}
+.shake-box .sb-lid{position:absolute;left:0;right:0;top:12px;height:34px;border-radius:10px;background:linear-gradient(160deg,#ffa5c6,#ef6a9c);z-index:1;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.shake-box .sb-band{position:absolute;left:50%;top:12px;bottom:0;width:20px;margin-left:-10px;background:#fff3c4;z-index:2}
+.shake-box.wob{animation:wob .45s}
+.shake-box.open .sb-lid{transform:translateY(-50px) rotate(-14deg)}
+.shake-box.open .sb-band{opacity:0;transition:opacity .3s}
+@keyframes wob{20%{transform:rotate(-12deg)}40%{transform:rotate(10deg)}60%{transform:rotate(-7deg)}80%{transform:rotate(4deg)}}
+
+/* 封筒 */
+.envelope{position:relative;width:230px;height:150px;margin:96px 0 8px}
+.envelope .ev-back{position:absolute;inset:0;border-radius:8px;background:#f4ead9;box-shadow:0 8px 20px rgba(0,0,0,.18);z-index:1;
+  background-image:linear-gradient(32deg,transparent 49.5%,#e3d5bc 50%,transparent 51%),linear-gradient(-32deg,transparent 49.5%,#e3d5bc 50%,transparent 51%)}
+.envelope .ev-flap{position:absolute;left:0;right:0;top:0;height:86px;background:#ead9bf;clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;z-index:3;transition:transform .5s;filter:drop-shadow(0 2px 2px rgba(0,0,0,.1))}
+.envelope .ev-letter{position:absolute;left:14px;right:14px;top:10px;height:120px;border-radius:6px;background:#fff;z-index:0;transition:transform .6s .35s;
+  background-image:repeating-linear-gradient(transparent 0 18px,#f0e3ea 18px 19px);background-position:0 26px}
+.envelope .ev-seal{position:absolute;left:50%;top:66px;width:44px;height:44px;border-radius:50%;border:0;z-index:4;cursor:grab;touch-action:none;
+  background:radial-gradient(circle at 40% 35%,#e8566e,#a81f39);box-shadow:0 3px 6px rgba(0,0,0,.3),inset 0 0 0 4px rgba(255,255,255,.18);transition:transform .15s}
+.envelope.open .ev-seal{transition:transform .5s,opacity .5s;opacity:0}
+.envelope.open .ev-flap{transform:rotateX(180deg);z-index:0}
+.envelope.open .ev-letter{transform:translateY(-70px);z-index:2}
+
+/* 鍵 */
+.lockbox{position:relative;width:240px;height:230px;margin:6px 0}
+.lockbox .lb-shackle{position:absolute;left:50%;top:6px;width:76px;height:70px;margin-left:-38px;border:12px solid #b9bfcc;border-bottom:0;border-radius:40px 40px 0 0;transition:transform .5s}
+.lockbox .lb-body{position:absolute;left:50%;top:64px;width:120px;height:92px;margin-left:-60px;border-radius:14px;background:linear-gradient(160deg,#f2c94c,#c9962a);box-shadow:0 6px 14px rgba(0,0,0,.2)}
+.lockbox .lb-hole{position:absolute;left:50%;top:26px;width:16px;height:30px;margin-left:-8px;background:#3a2a05;border-radius:8px 8px 3px 3px}
+.lockbox .lb-key{position:absolute;left:calc(50% - 20px);bottom:-4px;width:40px;height:90px;border:0;padding:0;background:none;touch-action:none;cursor:grab;transform-origin:20px 0;transition:transform .35s}
+.lockbox .lb-key.drag{transition:none;cursor:grabbing}
+.lockbox .lb-key svg{width:100%;height:100%;fill:#c9962a;transform:rotate(180deg)}
+.lockbox .lb-key svg .lk-hole{fill:var(--paper)}
+.lockbox.open .lb-shackle{transform:translateY(-16px)}
+
+/* 風船 */
+.balloon-wrap{position:relative;width:200px;height:250px;margin-top:40px;display:flex;flex-direction:column;align-items:center}
+.balloon{position:relative;width:110px;height:132px;margin-top:20px;border:0;padding:0;background:none;transform:scale(var(--s));transform-origin:50% 90%;transition:transform .15s cubic-bezier(.3,1.8,.5,1)}
+.balloon .bl-body{position:absolute;inset:0;border-radius:50% 50% 48% 48%/55% 55% 45% 45%;background:radial-gradient(circle at 35% 30%,#ffc0d6,#ff6fa8 45%,#d93d7d)}
+.balloon .bl-knot{position:absolute;left:50%;bottom:-8px;width:14px;height:10px;margin-left:-7px;background:#d93d7d;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.balloon.pop{transform:scale(calc(var(--s) * 1.3));opacity:0;transition:transform .12s,opacity .12s}
+.bl-string{width:2px;height:70px;background:#c9c4d6;margin-top:10px}
+.bl-burst{position:absolute;left:50%;top:90px}
+.bl-burst i{position:absolute;width:8px;height:16px;border-radius:3px;background:#ff6fa8;transform:rotate(var(--a)) translateY(0);animation:burst .5s ease-out forwards}
+@keyframes burst{to{transform:rotate(var(--a)) translateY(-90px);opacity:0}}
+
+/* ガチャ */
+.gacha{position:relative;width:180px;height:250px;display:flex;flex-direction:column;align-items:center}
+.gacha .gc-dome{position:relative;width:150px;height:130px;border-radius:75px 75px 10px 10px;background:radial-gradient(circle at 35% 30%,rgba(255,255,255,.9),rgba(220,230,250,.55));border:4px solid #e2e0ec;overflow:hidden}
+.gacha .gc-ball{position:absolute;width:42px;height:42px;border-radius:50%;box-shadow:inset 0 0 0 2px rgba(0,0,0,.07);transition:transform .5s;background:linear-gradient(#ff8fb8 50%,#fff 50%)}
+.gacha .gc-ball.b0{left:10px;bottom:4px}.gacha .gc-ball.b1{left:52px;bottom:2px;background:linear-gradient(#7c6cf0 50%,#fff 50%)}.gacha .gc-ball.b2{left:94px;bottom:6px;background:linear-gradient(#f2c94c 50%,#fff 50%)}
+.gacha .gc-ball.b3{left:28px;bottom:42px;background:linear-gradient(#4cc3a0 50%,#fff 50%)}.gacha .gc-ball.b4{left:72px;bottom:40px}.gacha .gc-ball.b5{left:50px;bottom:78px;background:linear-gradient(#f28c4c 50%,#fff 50%)}
+.gacha .gc-body{position:relative;width:170px;height:100px;border-radius:12px;background:linear-gradient(160deg,#e2474b,#b52b3a);margin-top:-4px}
+.gacha .gc-handle{position:absolute;left:20px;top:20px;width:56px;height:56px;border-radius:50%;border:0;background:#fff3c4;box-shadow:inset 0 0 0 6px #f2c94c;transition:transform .45s}
+.gacha .gc-handle::after{content:"";position:absolute;left:50%;top:8px;bottom:8px;width:12px;margin-left:-6px;border-radius:6px;background:#c9962a}
+.gacha .gc-slot{position:absolute;right:18px;bottom:16px;width:56px;height:40px;border-radius:10px;background:#5a1520}
+.gacha .gc-capsule{position:absolute;right:-18px;bottom:-26px;width:58px;height:58px;border:0;padding:0;background:none;animation:roll .7s cubic-bezier(.3,1.4,.5,1)}
+.gacha .gc-capsule .cp-top{position:absolute;left:0;right:0;top:0;height:29px;border-radius:29px 29px 0 0;background:#ff8fb8;transition:transform .5s}
+.gacha .gc-capsule .cp-bottom{position:absolute;left:0;right:0;bottom:0;height:29px;border-radius:0 0 29px 29px;background:#fff;box-shadow:inset 0 0 0 2px #f0d0dd}
+.gacha .gc-capsule.open .cp-top{transform:translateY(-26px) rotate(-30deg)}
+@keyframes roll{from{transform:translate(-70px,-40px) rotate(-200deg);opacity:0}}
+
+/* 神経衰弱 */
+.memory{display:grid;grid-template-columns:repeat(3,72px);gap:10px;margin:8px 0}
+.mm-card{position:relative;width:72px;height:92px;border:0;padding:0;background:none;perspective:400px}
+.mm-card > span{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;transition:transform .35s;display:grid;place-items:center}
+.mm-back{background:linear-gradient(135deg,#5b4bd6,#8a5cf5);box-shadow:inset 0 0 0 4px rgba(255,255,255,.25)}
+.mm-back::after{content:"";width:22px;height:22px;border:3px solid rgba(255,255,255,.55);border-radius:6px;transform:rotate(45deg)}
+.mm-face{background:#fff;box-shadow:inset 0 0 0 2px var(--line);transform:rotateY(180deg)}
+.mm-face svg{width:38px;height:38px}
+.mm-face.f0 svg{fill:#ff6fa8}.mm-face.f1 svg{fill:#e8b931}.mm-face.f2 svg{fill:#5b4bd6}
+.mm-card.up .mm-back{transform:rotateY(180deg)}
+.mm-card.up .mm-face{transform:rotateY(360deg)}
+.mm-card.got .mm-face{box-shadow:inset 0 0 0 3px #3cb371}
+
+/* ハートキャッチ */
+.catch-field{position:relative;width:100%;height:300px;border-radius:14px;overflow:hidden;background:linear-gradient(#fff3f7,#f4eefe);touch-action:none}
+.ct-heart{position:absolute;top:-50px;width:44px;height:44px;margin-left:-22px;border:0;padding:0;background:none;animation:ctfall linear forwards}
+.ct-heart svg{width:100%;height:100%;fill:#ff6fa8;filter:drop-shadow(0 2px 3px rgba(217,61,125,.35))}
+@keyframes ctfall{to{transform:translateY(370px) rotate(25deg)}}
+.ct-meter{position:absolute;left:10px;right:10px;bottom:10px;height:8px;border-radius:999px;background:rgba(255,255,255,.8);overflow:hidden}
+.ct-meter b{display:block;height:100%;background:linear-gradient(90deg,#ff6fa8,#e8b931);transition:width .3s}
+
+/* スライドパズル */
+.slide{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(3,76px);gap:3px;padding:3px;border-radius:12px;background:var(--line)}
+.sl-tile,.sl-empty{border-radius:8px}
+.sl-tile{position:relative;border:0;padding:0;background-size:300% 300%;
+  background-image:radial-gradient(circle at 37% 40%,#ff6fa8 0 17%,transparent 17.5%),radial-gradient(circle at 63% 40%,#ff6fa8 0 17%,transparent 17.5%),
+    conic-gradient(from 225deg at 50% 78%,#ff6fa8 0 90deg,transparent 0),
+    radial-gradient(circle at 85% 15%,#fff7c2 0 6%,transparent 6.5%),radial-gradient(circle at 15% 80%,#fff 0 3%,transparent 3.5%),
+    linear-gradient(160deg,#5b4bd6,#2a2640)}
+.sl-tile small{position:absolute;right:5px;bottom:2px;font-size:.62rem;color:rgba(255,255,255,.75);font-family:var(--mono)}
+.sl-empty{background:transparent}
+.slide.solved{gap:0}
+.slide.solved .sl-tile{border-radius:0}
+.slide.solved .sl-tile small{display:none}
+
+/* タイミング */
+.timing{position:relative;width:100%;height:56px;margin:10px 0 4px;border-radius:999px;background:var(--soft);overflow:hidden;transition:box-shadow .2s}
+.timing .tm-zone{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,#ffe08a,#e8b931,#ffe08a)}
+.timing .tm-needle{position:absolute;top:6px;bottom:6px;width:6px;margin-left:-3px;border-radius:3px;background:var(--ink)}
+.timing.hit{box-shadow:0 0 0 4px #3cb371}
+.timing.miss{box-shadow:0 0 0 4px var(--danger);animation:gshake .3s}
+.tm-stop{min-width:140px}
+
+/* もぐらたたき */
+.whack{display:grid;grid-template-columns:repeat(3,80px);gap:12px;margin:6px 0}
+.wh-hole{position:relative;width:80px;height:80px;border:0;padding:0;border-radius:50%;background:radial-gradient(ellipse at 50% 70%,#3d3566 0 42%,#ebe9f3 43%);overflow:hidden;touch-action:none}
+.wh-gift{position:absolute;left:50%;bottom:-60px;width:46px;height:44px;margin-left:-23px;border-radius:6px;background:linear-gradient(160deg,#ff8fb8,#e0538a);transition:bottom .15s}
+.wh-gift::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:10px;margin-left:-5px;background:#fff3c4}
+.wh-gift i{position:absolute;left:-3px;right:-3px;top:-2px;height:12px;border-radius:4px;background:#ef6a9c}
+.wh-hole.up .wh-gift{bottom:14px}
+.wh-hole.hit{box-shadow:0 0 0 4px #e8b931}
+
+/* 迷路 */
+.maze{display:grid;grid-template-columns:repeat(7,32px);grid-template-rows:repeat(7,32px);gap:2px;padding:6px;border-radius:12px;background:var(--soft)}
+.mz{position:relative;border-radius:5px;background:var(--paper)}
+.mz.wall{background:#5b4bd6}
+.mz.goal{background:linear-gradient(135deg,#fff3c4,#e8b931)}
+.mz-me{position:absolute;inset:5px;border-radius:50%;background:#ff6fa8;box-shadow:0 2px 4px rgba(0,0,0,.25)}
+.mz-pad{display:flex;flex-direction:column;align-items:center;gap:4px}
+.mz-pad span{display:flex;gap:4px}
+.mz-pad .btn{width:52px;height:44px;justify-content:center;padding:0;border-radius:12px}
+
+/* 数字タッチ */
+.numbers{display:grid;grid-template-columns:repeat(3,72px);gap:8px}
+.nm{height:64px;border:0;border-radius:14px;font-family:var(--display);font-size:1.6rem;font-weight:800;color:#fff;background:linear-gradient(160deg,#7c6cf0,#5b4bd6);box-shadow:0 3px 0 #3d2fa8}
+.nm.ok{background:var(--soft);color:var(--muted);box-shadow:none}
+.nm.miss{animation:gshake .3s;background:var(--danger)}
+
+/* 順番おぼえ */
+.simon{display:grid;grid-template-columns:repeat(2,96px);gap:10px;margin:6px 0}
+.sim-b{height:96px;border:0;border-radius:18px;opacity:.45;transition:opacity .12s,transform .12s}
+.sim-b.c0{background:#e2474b;border-top-left-radius:60px}.sim-b.c1{background:#3cb371;border-top-right-radius:60px}
+.sim-b.c2{background:#4a7bf7;border-bottom-left-radius:60px}.sim-b.c3{background:#f2b705;border-bottom-right-radius:60px}
+.sim-b.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 24px rgba(255,255,255,.8)}
+.sim-b:disabled{cursor:default}
+
+/* くもりガラス */
+.scratch.frost{backdrop-filter:blur(2px)}
+@media (prefers-reduced-motion: reduce){.shake-box.wob{animation:none}}

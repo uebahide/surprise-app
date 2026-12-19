@@ -27,8 +27,8 @@ export type Gift = {
   quiz?: Quiz | null; // reveal が quiz のときの合言葉
 };
 
-/** 開け方：ふつう / こすって削る / 長押しでリボン / 合言葉 */
-export type Reveal = "" | "scratch" | "ribbon" | "quiz";
+/** 開け方：ふつう / こすって削る / 長押しでリボン / 合言葉 / ほかの演出とミニゲーム（components/effects の REVEALS） */
+export type Reveal = "" | "scratch" | "ribbon" | "quiz" | "shake" | "envelope" | "key" | "balloon" | "gacha" | "frost" | "memory" | "catch" | "slide" | "timing" | "whack" | "maze" | "numbers" | "simon";
 /** 開いた瞬間に降らせるもの：紙吹雪 / 雪 / 金のきらめき / ハート */
 export type Effect = "" | "snow" | "sparkle" | "hearts";
 /** 合言葉。a（答え）は受け取る人には届かない */

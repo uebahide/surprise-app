@@ -83,9 +83,9 @@ export type ShownGift = { date: string; emoji: string; title: string; message: s
 /** 開けたときに出てくるギフト。preview のときは準備画面からの見た目の確認 */
 export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉じる", scratch = false, label, secret = false }: {
   g: ShownGift; onClose: () => void; toast: (m: string) => void; preview?: boolean; closeLabel?: string;
-  scratch?: boolean; label?: string; secret?: boolean;
+  scratch?: boolean | "frost"; label?: string; secret?: boolean;
 }) {
-  const [covered, setCovered] = useState(scratch);
+  const [covered, setCovered] = useState(!!scratch);
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -96,7 +96,7 @@ export function Reveal({ g, onClose, toast, preview = false, closeLabel = "閉�
     <div className="gover" role="dialog" aria-modal="true" aria-label="ギフト" onClick={covered ? undefined : onClose}>
       {!covered && <Falling kind={g.effect} />}
       <div className={`gpop${secret ? " gpop-secret" : ""}`} onClick={(e) => e.stopPropagation()}>
-        {covered && <Scratch onDone={() => setCovered(false)} />}
+        {covered && <Scratch frost={scratch === "frost"} onDone={() => setCovered(false)} />}
         {preview && <span className="gprev">プレビュー（ドアはまだ開いていません）</span>}
         <span className="gdate">{label ?? `${m}月${d}日のサプライズ`}</span>
         <div className="gbig">{g.emoji}</div>

@@ -3,11 +3,25 @@
 import { useEffect, useRef, useState } from "react";
 import type { Effect, RecipientPuzzle, Reveal } from "@/lib/types";
 
-export const REVEALS: { id: Reveal; name: string; note: string }[] = [
+export const REVEALS: { id: Reveal; name: string; note: string; game?: boolean }[] = [
   { id: "", name: "ふつう", note: "タップで開く" },
   { id: "scratch", name: "スクラッチ", note: "指でこすって削る" },
   { id: "ribbon", name: "リボン", note: "長押しでほどける" },
   { id: "quiz", name: "合言葉", note: "答えが合うと開く" },
+  { id: "shake", name: "ふる", note: "スマホをふって開ける" },
+  { id: "envelope", name: "封筒", note: "シールをはがす" },
+  { id: "key", name: "鍵", note: "鍵穴にさして回す" },
+  { id: "balloon", name: "風船", note: "タップで割る" },
+  { id: "gacha", name: "ガチャ", note: "回してカプセル" },
+  { id: "frost", name: "くもりガラス", note: "指でふいて見る" },
+  { id: "memory", name: "神経衰弱", note: "ペアを3組そろえる", game: true },
+  { id: "catch", name: "ハートキャッチ", note: "10個つかまえる", game: true },
+  { id: "slide", name: "スライドパズル", note: "3×3を完成させる", game: true },
+  { id: "timing", name: "タイミング", note: "真ん中で3回とめる", game: true },
+  { id: "whack", name: "もぐらたたき", note: "出てきたら8回タップ", game: true },
+  { id: "maze", name: "迷路", note: "ゴールまで進む", game: true },
+  { id: "numbers", name: "数字タッチ", note: "1〜9を順番に", game: true },
+  { id: "simon", name: "順番おぼえ", note: "光った順に押す", game: true },
 ];
 export const EFFECTS: { id: Effect; name: string }[] = [
   { id: "", name: "紙吹雪" },
@@ -27,7 +41,7 @@ export function Falling({ kind = "", n = 28 }: { kind?: Effect | string; n?: num
 }
 
 /** こすって削る銀の膜。半分くらい削れたら全部はがれる */
-export function Scratch({ onDone }: { onDone: () => void }) {
+export function Scratch({ onDone, frost = false }: { onDone: () => void; frost?: boolean }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [gone, setGone] = useState(false);
   const moves = useRef(0);
@@ -44,22 +58,40 @@ export function Scratch({ onDone }: { onDone: () => void }) {
     c.height = Math.max(1, Math.round(r.height * dpr));
     const ctx = c.getContext("2d")!;
     ctx.scale(dpr, dpr);
-    const g = ctx.createLinearGradient(0, 0, r.width, r.height);
-    g.addColorStop(0, "#cfcbdc"); g.addColorStop(.45, "#eeecf4"); g.addColorStop(.55, "#d9d5e5"); g.addColorStop(1, "#b9b4ca");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, r.width, r.height);
-    ctx.strokeStyle = "rgba(255,255,255,.35)";
-    ctx.lineWidth = 1;
-    for (let x = -r.height; x < r.width; x += 9) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + r.height, r.height); ctx.stroke(); }
-    ctx.fillStyle = "rgba(60,52,90,.75)";
+    if (frost) {
+      // くもった窓：白っぽい霧に、雪の結晶をいくつか
+      const g = ctx.createLinearGradient(0, 0, 0, r.height);
+      g.addColorStop(0, "rgba(226,236,248,.97)"); g.addColorStop(1, "rgba(200,216,238,.97)");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, r.width, r.height);
+      ctx.strokeStyle = "rgba(255,255,255,.9)";
+      ctx.lineWidth = 1.6;
+      for (let k = 0; k < 9; k++) {
+        const cx = ((k * 97) % 100) / 100 * r.width, cy = ((k * 61 + 13) % 100) / 100 * r.height, s = 6 + (k % 3) * 4;
+        for (let a = 0; a < 3; a++) {
+          const t = (a * Math.PI) / 3;
+          ctx.beginPath(); ctx.moveTo(cx - Math.cos(t) * s, cy - Math.sin(t) * s); ctx.lineTo(cx + Math.cos(t) * s, cy + Math.sin(t) * s); ctx.stroke();
+        }
+      }
+      ctx.fillStyle = "rgba(60,80,120,.7)";
+    } else {
+      const g = ctx.createLinearGradient(0, 0, r.width, r.height);
+      g.addColorStop(0, "#cfcbdc"); g.addColorStop(.45, "#eeecf4"); g.addColorStop(.55, "#d9d5e5"); g.addColorStop(1, "#b9b4ca");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, r.width, r.height);
+      ctx.strokeStyle = "rgba(255,255,255,.35)";
+      ctx.lineWidth = 1;
+      for (let x = -r.height; x < r.width; x += 9) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + r.height, r.height); ctx.stroke(); }
+      ctx.fillStyle = "rgba(60,52,90,.75)";
+    }
     ctx.font = "700 17px system-ui, sans-serif";
     ctx.textAlign = "center";
-    ctx.fillText("指でこすってね", r.width / 2, r.height / 2 - 4);
+    ctx.fillText(frost ? "くもった窓をふいてね" : "指でこすってね", r.width / 2, r.height / 2 - 4);
     ctx.font = "13px system-ui, sans-serif";
-    ctx.fillText("ここに、今日のサプライズがかくれています", r.width / 2, r.height / 2 + 20);
+    ctx.fillText(frost ? "向こうに、今日のサプライズが見えるよ" : "ここに、今日のサプライズがかくれています", r.width / 2, r.height / 2 + 20);
     ctx.globalCompositeOperation = "destination-out";
     ctx.strokeStyle = "#000"; // 消すときは不透明な線で（半透明だと膜が残る）
-  }, []);
+  }, [frost]);
 
   const finish = () => { setGone(true); setTimeout(onDone, 450); };
 
@@ -90,17 +122,17 @@ export function Scratch({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className={`scratch${gone ? " gone" : ""}`}>
+    <div className={`scratch${frost ? " frost" : ""}${gone ? " gone" : ""}`}>
       <canvas
         ref={ref}
         role="img"
-        aria-label="銀の膜。指でこすると中身が見えます"
+        aria-label={frost ? "くもった窓。指でふくと中身が見えます" : "銀の膜。指でこすると中身が見えます"}
         onPointerDown={(e) => { down.current = true; last.current = null; e.currentTarget.setPointerCapture(e.pointerId); scratch(e); }}
         onPointerMove={scratch}
         onPointerUp={() => { down.current = false; last.current = null; }}
         onPointerCancel={() => { down.current = false; last.current = null; }}
       />
-      <button className="btn sm scratch-all" onClick={finish}>まとめてはがす</button>
+      <button className="btn sm scratch-all" onClick={finish}>{frost ? "まとめてふく" : "まとめてはがす"}</button>
     </div>
   );
 }
