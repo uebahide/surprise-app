@@ -955,7 +955,7 @@ body:has(.xmas){background:#0a2c20}
 .s-present .twin.open .flap,.s-present .twin.open:hover .flap{transform:translate(34%,34%) rotate(16deg) scale(.5);opacity:1;box-shadow:0 3px 5px rgba(0,0,0,.3)}
 .s-present .twin.open .flap::before,.s-present .twin.open .flap::after,.s-present .twin.open .flap .tnum{visibility:visible}
 /* アーチの扉：開いた扉が隣の扉と重ならないよう、間隔を広げて開く角度を浅めに */
-.s-arch .tbox-front{column-gap:26px;padding-inline:22px}
+.s-arch .tbox-front{column-gap:18px;padding-inline:18px}
 .s-arch .twin.open .fl,.s-arch .twin.open:hover .fl{transform:rotateY(-103deg)}
 .s-arch .twin.open .fr,.s-arch .twin.open:hover .fr{transform:rotateY(103deg)}
 .s-arch .tlabel::before{left:33%}
