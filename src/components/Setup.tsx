@@ -264,9 +264,8 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
 /** 受け取る人の画面のお菓子箱の見た目。小さな見本で選ぶ */
 function BoxPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; saveMeta: (p: Partial<Calendar>) => void }) {
   const cur = cal.box_style || "mix";
-  const [y, m] = today.split("-");
-  const sample = [3, 7, 12, 18, 21, 24, 9, 15].map((d) => `${y}-${m}-${String(d).padStart(2, "0")}`);
-  const info = (d: string) => ({ opened: d === sample[0] || d === sample[1], locked: false, emoji: d === sample[0] ? "💌" : "🍫" });
+  const ym = today.slice(0, 8);
+  const info = (d: string) => { const n = +d.slice(8); return { has: n % 5 !== 4, opened: n === 1 || n === 2, locked: false, emoji: n === 1 ? "💌" : "🍫" }; };
   return (
     <section className="gsec">
       <h3 className="gsub">受け取る人の画面の見た目</h3>
@@ -275,7 +274,7 @@ function BoxPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; sav
         {BOX_STYLES.map((b) => (
           <button key={b.id} type="button" className="boxpick-item" aria-pressed={cur === b.id} onClick={() => saveMeta({ box_style: b.id })}>
             <div className="boxpick-mini" style={{ "--c": cal.color } as React.CSSProperties} aria-hidden>
-              <TreatBox dates={sample} today={today} info={info} onTap={() => {}} style={b.id} title=" " />
+              <TreatBox today={`${ym}08`} info={info} onTap={() => {}} style={b.id} title=" " fixed />
             </div>
             <b>{b.name}</b>
             <span className="status">{b.desc}</span>

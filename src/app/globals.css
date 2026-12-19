@@ -963,3 +963,23 @@ body:has(.xmas){background:#0a2c20}
 /* スマホに通知 */
 .pushbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
 .pushbox p{margin:2px 0 0}
+/* 日付順に全日付を並べる：同じ大きさの窓を5列。ギフトのない日は切れ目のないただの面 */
+.tbox .tbox-front{grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:auto;grid-auto-flow:row}
+.s-mix .twin{aspect-ratio:1}
+.s-arch .tbox-front{column-gap:16px;padding-inline:16px}
+.tbox-lid{gap:8px}
+.tbox-nav{border:0;background:rgba(255,255,255,.28);color:inherit;border-radius:999px;min-width:30px;height:30px;font-size:1.1rem;line-height:1;display:grid;place-items:center;color:#fff8ec}
+.tbox-now{font-size:.75rem;padding:0 10px}
+.s-present .tbox-nav{background:rgba(184,64,74,.16);color:#7a2e35}
+.s-round .tbox-nav{background:rgba(90,58,30,.18);color:#5a3a1e}
+.twin.none{cursor:default}
+.twin.none .flap,.twin.none .fl,.twin.none .fr{filter:saturate(.35) brightness(1.02);opacity:.5;box-shadow:none}
+.twin.none .flap::before,.twin.none .flap::after,.s-arch .twin.none::after,.s-arch .twin.none .tlabel::before,.s-arch .twin.none .tlabel::after{display:none}
+.twin.none .tray{visibility:hidden}
+.twin.none .tnum{opacity:.55}
+.twin.none:hover .flap,.s-arch .twin.none:hover .fl,.s-arch .twin.none:hover .fr,.s-round .twin.none:hover .flap,.s-present .twin.none:hover .flap{transform:none}
+.s-present .twin.none .flap{background:linear-gradient(180deg,#efe3cf,#e4d5bb)}
+.twin .tnum{font-size:clamp(1.05rem,5vw,1.5rem)}
+.s-mix .twin.p1 .tnum{padding:6px 8px;font-size:clamp(.95rem,4.4vw,1.25rem)}
+.s-arch .tnum>span{font-size:clamp(.8rem,3.8vw,1.1rem)}
+.boxpick-mini .tbox-lid{display:none}
