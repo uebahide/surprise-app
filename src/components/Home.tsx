@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useToast } from "./doors";
 import { COLORS } from "@/lib/gifts";
 import { daysLabel } from "@/lib/oshiDates";
+import { PushToggle } from "./PushToggle";
 import { createClient } from "@/lib/supabase/client";
 import type { Calendar } from "@/lib/types";
 
@@ -68,6 +69,8 @@ export default function Home({ calendars, stats, alerts = {}, email, loadError }
           })}
         </section>
       )}
+
+      {calendars.some((c) => c.oshi_id) && <PushToggle toast={toast} />}
 
       <form className="empty newcal" onSubmit={create}>
         <div>

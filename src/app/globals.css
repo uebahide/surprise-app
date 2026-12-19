@@ -960,3 +960,6 @@ body:has(.xmas){background:#0a2c20}
 .s-arch .twin.open .fr,.s-arch .twin.open:hover .fr{transform:rotateY(103deg)}
 .s-arch .tlabel::before{left:33%}
 .s-arch .tlabel::after{right:33%}
+/* スマホに通知 */
+.pushbox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:var(--r);padding:14px 18px}
+.pushbox p{margin:2px 0 0}
