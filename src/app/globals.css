@@ -1049,3 +1049,14 @@ body:has(.xmas){background:#0a2c20}
 .s-mix .twin:is(.ready,.locked):not(.sp) .tnum>span,.s-round .twin:is(.ready,.locked):not(.sp) .tnum>span{transform:translateY(-22%)}
 .s-mix .twin.p3:is(.ready,.locked):not(.sp) .flap{background:radial-gradient(circle at 50% 39%,rgba(255,248,236,.95) 0 30%,transparent 31%),linear-gradient(150deg,var(--box),var(--box2))}
 .s-mix .twin:not(.sp) .tbow,.s-round .twin:not(.sp) .tbow{bottom:4%;font-size:clamp(.75rem,3.5vw,1rem)}
+/* 受け取る人の「毎朝のお知らせ」：箱の下に小さく。オンのときはカレンダーの色でうっすら */
+.rpush{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border:1px dashed var(--line);border-radius:var(--r);background:var(--paper)}
+.rpush.on{border-style:solid;border-color:color-mix(in srgb,var(--c,var(--accent)) 35%,var(--line));background:color-mix(in srgb,var(--c,var(--accent)) 7%,var(--paper))}
+.rpush-bell{flex:none;color:var(--c,var(--accent))}
+.rpush-text{flex:1;min-width:0}
+.rpush-text b{font-family:var(--display);font-size:.95rem}
+.rpush-text p{margin:1px 0 0;color:var(--muted);font-size:.8rem;line-height:1.5}
+.rpush-act{display:flex;gap:6px;flex:none}
+.rpush .btn.primary{background:var(--c,var(--accent));border-color:var(--c,var(--accent))}
+.xmas .rpush{background:rgba(255,255,255,.92);color:#24213a}
+@media (max-width:420px){.rpush{flex-wrap:wrap}.rpush-act{width:100%;justify-content:flex-end}}

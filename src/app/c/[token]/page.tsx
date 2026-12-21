@@ -4,7 +4,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { RecipientCalendar } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = { title: "サプライズカレンダー", robots: { index: false, follow: false } };
+export async function generateMetadata({ params }: { params: Promise<{ token: string }> }): Promise<Metadata> {
+  const { token } = await params;
+  return {
+    title: "サプライズカレンダー",
+    robots: { index: false, follow: false },
+    // ホーム画面のアイコンから、トップ（/）ではなくこのカレンダーが開くように
+    ...(UUID.test(token) ? { manifest: `/c/${token}/manifest.webmanifest` } : {}),
+  };
+}
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

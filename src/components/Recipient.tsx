@@ -7,6 +7,7 @@ import { Confetti, Qr, Reveal, useToast, type ShownGift } from "./doors";
 import { TicketArt } from "./TicketArt";
 import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
 import { Gate, isGate, type GateKind } from "./gates";
+import { RecipientPush } from "./RecipientPush";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
 import type { RecipientCalendar, RecipientGift, RecipientSecret, RecipientTicket } from "@/lib/types";
@@ -168,6 +169,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
         {(cal.puzzle || cal.secret) && (
           <PuzzleBoard p={cal.puzzle} opened={cal.doors_opened ?? 0} total={cal.doors_total ?? 0} secret={cal.secret && { opened: cal.secret.opened, ready: cal.secret.opened || cal.secret.ready }} onSecret={openSecret} />
         )}
+        <RecipientPush token={token} toast={toast} />
       </article>
 
       {shown && <Reveal g={shown} scratch={scratch} onClose={() => { setShown(null); setScratch(false); }} toast={toast} closeLabel="ありがとう！" />}

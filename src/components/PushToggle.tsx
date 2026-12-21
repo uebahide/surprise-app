@@ -2,50 +2,23 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-
-const b64 = (s: string) => {
-  const p = "=".repeat((4 - (s.length % 4)) % 4);
-  const raw = atob((s + p).replace(/-/g, "+").replace(/_/g, "/"));
-  return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-};
-
-type State = "loading" | "unsupported" | "needs-home" | "off" | "on" | "denied";
+import { currentSub, deviceName, pushState, subscribePush, type PushState } from "@/lib/pushClient";
 
 /** この端末で通知を受け取る設定（推しノートの特別な日が近いのに扉が空のとき） */
 export function PushToggle({ toast }: { toast: (m: string) => void }) {
   const supabase = useMemo(() => createClient(), []);
-  const [state, setState] = useState<State>("loading");
+  const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      const ios = /iPhone|iPad|iPod/.test(navigator.userAgent);
-      const standalone = matchMedia("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
-      if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
-        setState(ios && !standalone ? "needs-home" : "unsupported");
-        return;
-      }
-      if (Notification.permission === "denied") return setState("denied");
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      const sub = await reg.pushManager.getSubscription();
-      setState(sub ? "on" : "off");
-    })().catch(() => setState("unsupported"));
-  }, []);
+  useEffect(() => { pushState().then(setState, () => setState("unsupported")); }, []);
 
   async function turnOn() {
     setBusy(true);
     try {
-      const perm = await Notification.requestPermission();
-      if (perm !== "granted") { setState(perm === "denied" ? "denied" : "off"); return; }
-      const res = await fetch("/api/push/key");
-      const { key, error } = await res.json();
-      if (!key) throw new Error(error || "鍵を取得できませんでした");
-      const reg = await navigator.serviceWorker.register("/sw.js");
-      await navigator.serviceWorker.ready;
-      const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(key) }));
-      const j = sub.toJSON();
-      const device = /iPhone/.test(navigator.userAgent) ? "iPhone" : /iPad/.test(navigator.userAgent) ? "iPad" : /Android/.test(navigator.userAgent) ? "Android" : "PC";
-      const { error: e } = await supabase.from("push_subscriptions").upsert({ endpoint: sub.endpoint, p256dh: j.keys!.p256dh, auth: j.keys!.auth, device }, { onConflict: "endpoint" });
+      const r = await subscribePush();
+      if (r === "denied" || !r) { setState(r ?? "off"); return; }
+      const device = deviceName();
+      const { error: e } = await supabase.from("push_subscriptions").upsert({ endpoint: r.endpoint, p256dh: r.p256dh, auth: r.auth, device }, { onConflict: "endpoint" });
       if (e) throw new Error(e.message);
       setState("on");
       toast("この端末で通知を受け取ります");
@@ -57,8 +30,7 @@ export function PushToggle({ toast }: { toast: (m: string) => void }) {
   async function turnOff() {
     setBusy(true);
     try {
-      const reg = await navigator.serviceWorker.getRegistration("/sw.js");
-      const sub = await reg?.pushManager.getSubscription();
+      const sub = await currentSub();
       if (sub) { await supabase.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); }
       setState("off");
       toast("この端末の通知をオフにしました");
