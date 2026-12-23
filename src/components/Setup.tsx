@@ -15,6 +15,8 @@ import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
 import { BoxChoices, TreatBox } from "./box";
 import { MusicBox, TUNES, tuneOf } from "@/lib/music";
+import { FALLS, NOTE_MAX, THEMES, screenOf, type Screen } from "@/lib/screen";
+import { isXmasWeek } from "./xmas";
 import { REMIND_DAYS, daysLabel, specialDays, type OshiLite, type SpecialDay } from "@/lib/oshiDates";
 
 const SAVE_DELAY = 600;
@@ -208,6 +210,7 @@ function Workspace({ cal, setCal, initialGifts, oshis, toast }: { cal: Calendar;
 
       <Editor key={selected} date={selected} gift={byDate.get(selected)} special={specialBy.get(selected)} create={(d) => { const sp = specialBy.get(d); return sp ? makeSpecial(sp) : create(d); }} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
 
+      <ScreenPicker cal={cal} today={today} saveMeta={saveMeta} />
       <MusicPicker cal={cal} saveMeta={saveMeta} />
       <BoxPicker cal={cal} today={today} saveMeta={saveMeta} gifts={gifts} onPick={(d) => { setSelected(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
@@ -259,6 +262,35 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
       ) : (
         <button className="btn sm danger" onClick={() => setConfirm(true)}>この扉を消す</button>
       )}
+    </section>
+  );
+}
+
+/** 受け取る人の画面の飾り：降らせるもの・見た目のテーマ・上に出すひとこと */
+function ScreenPicker({ cal, today, saveMeta }: { cal: Calendar; today: string; saveMeta: (p: Partial<Calendar>) => void }) {
+  const scr = screenOf(cal.screen, isXmasWeek(today));
+  const [note, setNote] = useState(cal.screen?.note ?? "");
+  const save = (patch: Screen) => saveMeta({ screen: { ...(cal.screen ?? {}), ...patch } });
+  return (
+    <section className="gsec">
+      <h3 className="gsub">受け取る人の画面の飾り</h3>
+      <p className="status">選ぶとすぐ受け取る人の画面に反映されます。</p>
+      <p className="scr-label">画面に降らせるもの</p>
+      <div className="chip-row" role="radiogroup" aria-label="画面に降らせるもの">
+        {FALLS.map((f) => (
+          <button key={f.id} role="radio" aria-checked={scr.fall === f.id} className={`btn sm${scr.fall === f.id ? " primary" : ""}`} onClick={() => save({ fall: f.id })}>{f.name}</button>
+        ))}
+      </div>
+      <p className="scr-label">見た目のテーマ</p>
+      <div className="chip-row" role="radiogroup" aria-label="見た目のテーマ">
+        {THEMES.map((t) => (
+          <button key={t.id} role="radio" aria-checked={scr.theme === t.id} className={`btn sm${scr.theme === t.id ? " primary" : ""}`} onClick={() => save({ theme: t.id })}>{t.name}</button>
+        ))}
+      </div>
+      <p className="status">{THEMES.find((t) => t.id === scr.theme)?.hint}</p>
+      <label className="scr-label" htmlFor="scr-note">タイトルの下に出すひとこと（{NOTE_MAX}文字まで）</label>
+      <input id="scr-note" className="scr-note" value={note} maxLength={NOTE_MAX} placeholder="例：テストおつかれさま！あと少しでクリスマス"
+        onChange={(e) => setNote(e.target.value)} onBlur={() => { if (note !== (cal.screen?.note ?? "")) save({ note }); }} />
     </section>
   );
 }
