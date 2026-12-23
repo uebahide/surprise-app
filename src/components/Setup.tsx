@@ -14,6 +14,7 @@ import { EFFECTS, QuizGate, REVEALS, RibbonGate } from "./effects";
 import { Gate, isGate } from "./gates";
 import { makePuzzle } from "@/lib/puzzle";
 import { BoxChoices, TreatBox } from "./box";
+import { MusicBox, TUNES, tuneOf } from "@/lib/music";
 import { REMIND_DAYS, daysLabel, specialDays, type OshiLite, type SpecialDay } from "@/lib/oshiDates";
 
 const SAVE_DELAY = 600;
@@ -207,6 +208,7 @@ function Workspace({ cal, setCal, initialGifts, oshis, toast }: { cal: Calendar;
 
       <Editor key={selected} date={selected} gift={byDate.get(selected)} special={specialBy.get(selected)} create={(d) => { const sp = specialBy.get(d); return sp ? makeSpecial(sp) : create(d); }} remove={remove} edit={edit} setActive={setActive} toast={toast} onPreview={setPreview} savePhotos={savePhotos} />
 
+      <MusicPicker cal={cal} saveMeta={saveMeta} />
       <BoxPicker cal={cal} today={today} saveMeta={saveMeta} gifts={gifts} onPick={(d) => { setSelected(d); window.scrollTo({ top: 0, behavior: "smooth" }); }} />
 
       <Extras cal={cal} gifts={gifts} saveMeta={saveMeta} toast={toast} />
@@ -257,6 +259,41 @@ function OpenedGift({ head, gift, remove }: { head: string; gift: Gift; remove: 
       ) : (
         <button className="btn sm danger" onClick={() => setConfirm(true)}>この扉を消す</button>
       )}
+    </section>
+  );
+}
+
+/** 受け取る人の画面で流す曲。押すとここでも試し聴きできる */
+function MusicPicker({ cal, saveMeta }: { cal: Calendar; saveMeta: (p: Partial<Calendar>) => void }) {
+  const box = useRef<MusicBox | null>(null);
+  const [trying, setTrying] = useState<string | null>(null);
+  useEffect(() => () => box.current?.close(), []);
+  function listen(id: string) {
+    box.current?.close();
+    box.current = null;
+    if (trying === id) { setTrying(null); return; }
+    const t = tuneOf(id);
+    if (!t) return;
+    box.current = new MusicBox(t);
+    box.current.start();
+    setTrying(id);
+  }
+  const cur = cal.music ?? "";
+  return (
+    <section className="gsec">
+      <h3 className="gsub">受け取る人の画面の音楽</h3>
+      <p className="status">受け取る人が画面をタップすると、オルゴールの音で流れます。右上の音符ボタンで止めたり流したりできます。</p>
+      <div className="music-list" role="radiogroup" aria-label="曲">
+        {[{ id: "", name: "なし" }, ...TUNES].map((t) => (
+          <div key={t.id || "none"} className={`music-row${cur === t.id ? " cur" : ""}`}>
+            <label>
+              <input type="radio" name="music" checked={cur === t.id} onChange={() => saveMeta({ music: t.id })} />
+              <span>{t.name}</span>
+            </label>
+            {t.id && <button className="btn sm ghost" onClick={() => listen(t.id)}>{trying === t.id ? "止める" : "試し聴き"}</button>}
+          </div>
+        ))}
+      </div>
     </section>
   );
 }
