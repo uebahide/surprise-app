@@ -9,6 +9,8 @@ import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
 import { Gate, isGate, type GateKind } from "./gates";
 import { RecipientPush } from "./RecipientPush";
 import { MusicButton } from "./MusicButton";
+import { Falling } from "./Falling";
+import { screenOf } from "@/lib/screen";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
 import type { RecipientCalendar, RecipientGift, RecipientSecret, RecipientTicket } from "@/lib/types";
@@ -76,7 +78,8 @@ export default function Recipient({ token, initial }: { token: string; initial: 
 
   const byDate = new Map(cal.gifts.map((g) => [g.date, g]));
   const today = cal.today;
-  const xmas = isXmasWeek(today);
+  const scr = screenOf(cal.screen, isXmasWeek(today));
+  const xmas = scr.xmas;
   const waiting = cal.gifts.filter((g) => !g.opened && g.ready).length;
   const next = cal.gifts.find((g) => !g.opened && !g.ready);
 
@@ -135,6 +138,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   return (
     <main className={`wrap${xmas ? " xmas" : ""}`}>
       {xmas && <XmasBg />}
+      <Falling kind={scr.fall} />
       <MusicButton token={token} music={cal.music} color={cal.color} />
       <article className="sheet gcal" style={{ "--c": cal.color } as React.CSSProperties}>
         {xmas ? (
@@ -153,6 +157,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
             </div>
           </div>
         )}
+        {scr.note && <p className="screen-note">{scr.note}</p>}
         <p className="gnote">
           {waiting > 0 ? <>開けられるドアが <b>{waiting}</b> つあります 🎀</> : next ? <>次のドアが開くまで、もう少し待っててね</> : cal.gifts.length ? "用意されたギフトはすべて開けました" : "まだギフトが入っていません"}
         </p>

@@ -1,3 +1,5 @@
+import type { Screen } from "./screen";
+
 /** 埋め込むギフトカード（カフェのチケット、Amazon ギフトカード、手作りチケットなど） */
 export type GiftCard = {
   id: string;
@@ -60,6 +62,7 @@ export type Calendar = {
   box_style?: string; // 受け取る人の画面のお菓子箱の見た目（components/box の BOX_STYLES）
   box_pick?: boolean; // 受け取る人が自分で見た目を選べるか
   music?: string; // 受け取る人の画面で流す曲（lib/music の TUNES）。'' はなし
+  screen?: Screen; // 受け取る人の画面の設定（降らせるもの・テーマ・ひとこと。lib/screen）
   oshi_id?: string | null; // 推しノートの推し。誕生日・記念日をそこから読む
 };
 
@@ -76,7 +79,7 @@ export type RecipientSecret =
 
 export type RecipientCalendar = {
   title: string; recipient_name: string; color: string; today: string; gifts: RecipientGift[];
-  puzzle?: RecipientPuzzle; secret?: RecipientSecret; doors_total?: number; doors_opened?: number; box_style?: string; box_pick?: boolean; music?: string;
+  puzzle?: RecipientPuzzle; secret?: RecipientSecret; doors_total?: number; doors_opened?: number; box_style?: string; box_pick?: boolean; music?: string; screen?: Screen;
 };
 
 /** 受け取る人の「わたしのチケット」（未使用のものだけ） */
