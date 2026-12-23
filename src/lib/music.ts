@@ -78,6 +78,33 @@ function chime(ctx: AudioContext, out: AudioNode, f: number, at: number, len: nu
   }
 }
 
+/**
+ * iPhone は消音スイッチ（マナーモード）が入っていると Web Audio の音を出さない。
+ * iOS 17 以降は audioSession を playback にすれば鳴る。それより前の iOS には、
+ * 無音の <audio> を一緒に流しておくと Web Audio も「再生」扱いになって鳴る。
+ */
+let silent: HTMLAudioElement | null = null;
+function silentWav() {
+  // 0.5 秒・8kHz・8bit の無音 WAV
+  const n = 4000, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+  const w = (o: number, t: string) => [...t].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + n, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+  w(36, "data"); v.setUint32(40, n, true);
+  for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+function unlockSilentMode(on: boolean) {
+  const nav = navigator as Navigator & { audioSession?: { type: string } };
+  if (nav.audioSession) { try { nav.audioSession.type = on ? "playback" : "auto"; } catch {} return; }
+  if (!/iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent) || !("ontouchend" in document)) return;
+  if (on) {
+    if (!silent) { silent = new Audio(silentWav()); silent.loop = true; silent.setAttribute("playsinline", ""); }
+    void silent.play().catch(() => {});
+  } else silent?.pause();
+}
+
 /** 曲をくり返し鳴らすプレーヤー。start は必ずタップの中で呼ぶ（iPhone の決まり） */
 export class MusicBox {
   private ctx: AudioContext | null = null;
@@ -91,6 +118,7 @@ export class MusicBox {
 
   start() {
     if (this.timer) return;
+    unlockSilentMode(true); // タップの中で呼ぶ必要があるので、いちばん最初に
     if (!this.ctx) {
       const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
       this.ctx = new AC();
@@ -126,6 +154,7 @@ export class MusicBox {
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    unlockSilentMode(false);
     void this.ctx?.suspend();
   }
 
