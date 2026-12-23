@@ -8,6 +8,7 @@ import { TicketArt } from "./TicketArt";
 import { PuzzleBoard, QuizGate, RibbonGate } from "./effects";
 import { Gate, isGate, type GateKind } from "./gates";
 import { RecipientPush } from "./RecipientPush";
+import { MusicButton } from "./MusicButton";
 import { openHint } from "@/lib/gifts";
 import { createClient } from "@/lib/supabase/client";
 import type { RecipientCalendar, RecipientGift, RecipientSecret, RecipientTicket } from "@/lib/types";
@@ -134,6 +135,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   return (
     <main className={`wrap${xmas ? " xmas" : ""}`}>
       {xmas && <XmasBg />}
+      <MusicButton token={token} music={cal.music} color={cal.color} />
       <article className="sheet gcal" style={{ "--c": cal.color } as React.CSSProperties}>
         {xmas ? (
           <div className="ghead xmas-head">
