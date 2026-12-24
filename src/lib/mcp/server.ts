@@ -31,6 +31,7 @@ const giftSchema = z.object({
     question: z.string().describe("質問（例: はじめてデートした場所は？）"),
     answers: z.array(z.string()).min(1).describe("正解。ひらがな/カタカナ・全角/半角・大文字/小文字・空白の違いは無視される。いくつでも"),
     hint: z.string().optional().describe("3回まちがえると出るヒント"),
+    after: z.boolean().optional().describe("true にすると reveal が quiz 以外でも、演出（ミニゲームなど）のあとに「サンタからのメッセージ」として question を出し、answers（認証番号）を入れないと開かない"),
   }).optional().describe("reveal が quiz のときの合言葉。答えは受け取る人には届かない"),
 });
 
@@ -71,7 +72,7 @@ function view(g: Gift, show: boolean) {
     date: g.date, emoji: g.emoji, title: g.title, message: g.message,
     opened: !!g.opened_at, opened_at: g.opened_at, active: g.active,
     reveal: g.reveal || "plain", effect: g.effect || "confetti",
-    ...(g.reveal === "quiz" && g.quiz ? { quiz: { question: g.quiz.q, answers: g.quiz.a, hint: g.quiz.hint } } : {}),
+    ...((g.reveal === "quiz" || g.quiz?.after) && g.quiz ? { quiz: { question: g.quiz.q, answers: g.quiz.a, hint: g.quiz.hint, ...(g.quiz.after ? { after: true } : {}) } } : {}),
     cards: cardsView(g.cards, show),
     photos: g.photos?.length ?? 0, // 写真はアプリの準備画面で入れる。ここでは枚数だけ
   };
@@ -147,7 +148,7 @@ export const mcpHandler = createMcpHandler(
             if (input.active !== undefined) patch.active = input.active;
             if (input.reveal !== undefined) patch.reveal = input.reveal === "plain" ? "" : input.reveal;
             if (input.effect !== undefined) patch.effect = input.effect === "confetti" ? "" : input.effect;
-            if (input.quiz !== undefined) patch.quiz = { q: input.quiz.question, a: input.quiz.answers, hint: input.quiz.hint ?? "" };
+            if (input.quiz !== undefined) patch.quiz = { q: input.quiz.question, a: input.quiz.answers, hint: input.quiz.hint ?? "", ...(input.quiz.after ? { after: true } : {}) };
             if ((input.reveal === "quiz" && !input.quiz && !g?.quiz?.a?.length)) { results.push({ date: input.date, result: "合言葉（quiz）の答えがないので変更しませんでした" }); continue; }
             if (input.cards !== undefined) {
               // 画面で入れたバーコード画像は、同じブランド・同じコードのカードにだけ引き継ぐ（別のカードに付け替わらないように）

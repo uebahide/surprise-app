@@ -1093,3 +1093,14 @@ body:has(.xmas){background:#0a2c20}
 .chip-row{display:flex;flex-wrap:wrap;gap:6px}
 .chip-row .btn.primary{background:var(--c,var(--accent));border-color:var(--c,var(--accent))}
 .scr-note{width:100%;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--paper)}
+/* 認証番号つきの扉：「サンタからのメッセージ」の看板 */
+.santa-gate{background:#fbf4e3;color:#1d3a2c}
+.santa-sign{position:relative;margin:-4px 0 6px;padding:10px 22px;border-radius:10px;background:linear-gradient(#c3313a,#a91f2a);color:#fff8ec;font-family:var(--display);font-weight:900;font-size:1.15rem;letter-spacing:.04em;box-shadow:0 0 0 3px #e8c46a,0 6px 16px rgba(120,20,30,.3)}
+.santa-sign::before,.santa-sign::after{content:"";position:absolute;top:-16px;width:2px;height:16px;background:#e8c46a}
+.santa-sign::before{left:24%}.santa-sign::after{right:24%}
+.santa-gate h2{color:#1d3a2c}
+.santa-gate .field{text-align:center;font-size:1.4rem;letter-spacing:.3em}
+.santa-gate .btn.primary{background:#1f5a3f;border-color:#1f5a3f;color:#fff}
+.sleigh-sky{position:absolute;inset:0;overflow:hidden;background:radial-gradient(ellipse at 70% 20%,rgba(255,240,200,.18),transparent 55%)}
+.sleigh{position:absolute;top:28%;left:100%;width:min(520px,130vw);animation:sleigh-run 3.4s cubic-bezier(.3,.1,.5,1) forwards;filter:drop-shadow(0 0 10px rgba(255,230,160,.45))}
+@keyframes sleigh-run{0%{transform:translate(0,30px)}50%{transform:translate(calc(-50vw - 260px),-10px)}100%{transform:translate(calc(-100vw - 540px),-40px)}}

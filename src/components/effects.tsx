@@ -203,8 +203,36 @@ export function RibbonGate({ date, onDone, onCancel }: { date: string; onDone: (
 }
 
 /** 合言葉を入れて開ける扉。3回まちがえるとヒントが出る */
-export function QuizGate({ date, q, hint, check, onCancel }: {
-  date: string; q: string; hint: string;
+/** トナカイにひかれたサンタのそり（線と面だけの絵）。右から左へ走り抜ける */
+function SantaSleigh() {
+  const deer = (x: number) => (
+    <g transform={`translate(${x} 0)`} key={x}>
+      <path d="M8 34 q10 -10 26 -6 q6 2 10 -4 l6 -8 q2 -3 5 -1 l-4 9 q-2 4 -6 6 q4 10 -4 14 l3 14 h-4 l-4 -12 h-14 l-6 12 h-4 l4 -14 q-8 -2 -8 -10z" fill="#7a4a2a" />
+      <path d="M52 16 l-3 -9 m3 9 l5 -8 m-8 1 l-4 -4 m10 3 l4 -5" stroke="#5a3a1e" strokeWidth="2.2" strokeLinecap="round" fill="none" />
+      <circle cx="54" cy="20" r="2.2" fill="#e2484a" />
+    </g>
+  );
+  return (
+    <svg className="sleigh" viewBox="0 0 330 90" aria-hidden>
+      <path d="M118 46 C 170 40, 196 52, 214 52" stroke="#e8c46a" strokeWidth="1.6" fill="none" />
+      <path d="M52 44 C 80 40, 100 46, 118 46" stroke="#e8c46a" strokeWidth="1.6" fill="none" />
+      {deer(0)}{deer(62)}{deer(124)}
+      <g transform="translate(210 0)">
+        <path d="M6 50 h86 q10 0 12 -12 l3 -16 h-14 l-3 12 h-60 q-14 0 -22 10z" fill="#c3313a" />
+        <path d="M2 64 h92 q12 0 16 -10" stroke="#e8c46a" strokeWidth="3" fill="none" strokeLinecap="round" />
+        <path d="M24 50 l-4 14 m50 -14 l-4 14" stroke="#e8c46a" strokeWidth="2.4" />
+        <rect x="58" y="20" width="22" height="16" rx="2" fill="#1f5a3f" /><path d="M69 20 v16 M58 28 h22" stroke="#e8c46a" strokeWidth="2" />
+        <circle cx="44" cy="20" r="9" fill="#f3c9a8" />
+        <path d="M34 18 q10 -16 22 -2 l6 -6" stroke="#fff" strokeWidth="2.5" fill="#c3313a" />
+        <path d="M36 24 q8 12 16 0" fill="#fff" />
+        <path d="M32 34 h26 v-6 q-13 -6 -26 0z" fill="#c3313a" />
+      </g>
+    </svg>
+  );
+}
+
+export function QuizGate({ date, q, hint, check, onCancel, santa = false }: {
+  date: string; q: string; hint: string; santa?: boolean;
   check: (answer: string) => Promise<"ok" | "wrong" | "error">;
   onCancel: () => void;
 }) {
@@ -213,6 +241,12 @@ export function QuizGate({ date, q, hint, check, onCancel }: {
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState(false);
   const [shake, setShake] = useState(false);
+  const [sleigh, setSleigh] = useState(santa); // サンタのそりが走り抜けてから看板を出す
+  useEffect(() => {
+    if (!sleigh) return;
+    const t = setTimeout(() => setSleigh(false), matchMedia("(prefers-reduced-motion: reduce)").matches ? 300 : 3600);
+    return () => clearTimeout(t);
+  }, [sleigh]);
   const [, m, d] = date.split("-").map(Number);
 
   async function submit(e: React.FormEvent) {
@@ -230,7 +264,20 @@ export function QuizGate({ date, q, hint, check, onCancel }: {
   }
 
   return (
-    <div className="gover" role="dialog" aria-modal="true" aria-label="合言葉" onClick={onCancel}>
+    <div className="gover" role="dialog" aria-modal="true" aria-label={santa ? "サンタからのメッセージ" : "合言葉"} onClick={santa ? undefined : onCancel}>
+      {santa && sleigh ? (
+        <div className="sleigh-sky" onClick={(e) => e.stopPropagation()}><SantaSleigh /></div>
+      ) : santa ? (
+        <form className="gpop quiz-gate santa-gate" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
+          <div className="santa-sign" aria-hidden><span>サンタからのメッセージ</span></div>
+          <h2>{q || "認証番号は下に降りたらわかるよ"}</h2>
+          <input className={`field${shake ? " shake" : ""}`} autoFocus value={a} onChange={(e) => setA(e.target.value)} placeholder="認証番号" aria-label="認証番号" autoComplete="off" inputMode="numeric" />
+          {msg && <span className="status" role="status">{msg}</span>}
+          {miss >= 3 && hint && <p className="quiz-hint">ヒント：{hint}</p>}
+          <button className="btn primary" disabled={busy}>あける</button>
+          <button type="button" className="btn ghost sm" onClick={onCancel}>あとで</button>
+        </form>
+      ) : (
       <form className="gpop quiz-gate" onClick={(e) => e.stopPropagation()} onSubmit={submit}>
         <span className="gdate">{m}月{d}日のサプライズ</span>
         <span className="quiz-lock" aria-hidden />
@@ -241,6 +288,7 @@ export function QuizGate({ date, q, hint, check, onCancel }: {
         <button className="btn primary" disabled={busy}>あける</button>
         <button type="button" className="btn ghost sm" onClick={onCancel}>あとで</button>
       </form>
+      )}
     </div>
   );
 }

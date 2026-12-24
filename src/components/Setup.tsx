@@ -697,6 +697,21 @@ function OpenStyle({ gift, set }: { gift: Gift; set: (fn: (g: Gift) => Gift) => 
           <span className={`status${quiz.a.length ? "" : " err"}`}>{quiz.a.length ? "ひらがな・カタカナ、全角・半角、大文字・小文字、空白の違いは気にしません。答えは受け取る人には届きません。" : "答えを入れてください（空のままだと、何を入れても開きます）"}</span>
         </div>
       )}
+      {reveal !== "quiz" && (
+        <div className="quiz-ed">
+          <label className="active-toggle">
+            <input type="checkbox" checked={!!quiz.after} onChange={(e) => setQuiz({ after: e.target.checked })} />
+            <span>開ける前に「サンタからのメッセージ」で認証番号を聞く（そりが走ったあとに出ます）</span>
+          </label>
+          {quiz.after && <>
+            <input className="field" placeholder="メッセージ（例：認証番号は下に降りたらわかるよ）" aria-label="サンタからのメッセージ" value={quiz.q} onChange={(e) => setQuiz({ q: e.target.value })} />
+            <input className="field" placeholder="認証番号（例：1225）" aria-label="認証番号" value={answers} autoComplete="off" inputMode="numeric"
+              onChange={(e) => { setAnswers(e.target.value); setQuiz({ a: e.target.value.split(/[/／、,\n]/).map((x) => x.trim()).filter(Boolean) }); }} />
+            <input className="field" placeholder="ヒント（3回まちがえると出ます）" aria-label="ヒント" value={quiz.hint} onChange={(e) => setQuiz({ hint: e.target.value })} />
+            <span className={`status${quiz.a.length ? "" : " err"}`}>{quiz.a.length ? "ミニゲームのあとに出ます。番号は受け取る人には届きません。" : "認証番号を入れてください（空のままだと、何を入れても開きます）"}</span>
+          </>}
+        </div>
+      )}
       <span className="label">開いた瞬間</span>
       <div className="choices" role="group" aria-label="開いた瞬間に降らせるもの">
         {EFFECTS.map((f) => (
@@ -711,9 +726,22 @@ function OpenStyle({ gift, set }: { gift: Gift; set: (fn: (g: Gift) => Gift) => 
 
 /** 準備画面のプレビュー：開け方の演出もそのまま試せる（扉は開封済みにならない） */
 function PreviewFlow({ g, onClose, toast, secret = false }: { g: ShownGift & { reveal?: RevealKind; quiz?: Quiz | null }; onClose: () => void; toast: (m: string) => void; secret?: boolean }) {
-  const [stage, setStage] = useState<"gate" | "open">(g.reveal === "quiz" || isGate(g.reveal) ? "gate" : "open");
-  if (stage === "gate" && g.reveal === "ribbon") return <RibbonGate date={g.date} onCancel={onClose} onDone={() => setStage("open")} />;
-  if (stage === "gate" && isGate(g.reveal) && g.reveal !== "ribbon") return <Gate kind={g.reveal} date={g.date} onCancel={onClose} onDone={() => setStage("open")} />;
+  const after = !!g.quiz?.after && g.reveal !== "quiz";
+  const [stage, setStage] = useState<"gate" | "santa" | "open">(g.reveal === "quiz" || isGate(g.reveal) ? "gate" : after ? "santa" : "open");
+  const passed = () => setStage(after ? "santa" : "open");
+  if (stage === "gate" && g.reveal === "ribbon") return <RibbonGate date={g.date} onCancel={onClose} onDone={passed} />;
+  if (stage === "gate" && isGate(g.reveal) && g.reveal !== "ribbon") return <Gate kind={g.reveal} date={g.date} onCancel={onClose} onDone={passed} />;
+  if (stage === "santa") {
+    const ans = g.quiz?.a ?? [];
+    return (
+      <QuizGate santa date={g.date} q={g.quiz?.q ?? ""} hint={g.quiz?.hint ?? ""} onCancel={onClose}
+        check={async (a) => {
+          const ok = !ans.some((x) => normAnswer(x)) || ans.some((x) => normAnswer(x) && normAnswer(x) === normAnswer(a));
+          if (ok) setStage("open");
+          return ok ? "ok" : "wrong";
+        }} />
+    );
+  }
   if (stage === "gate" && g.reveal === "quiz") {
     const ans = g.quiz?.a ?? [];
     return (

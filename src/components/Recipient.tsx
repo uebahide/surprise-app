@@ -31,7 +31,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
   const [wallet, setWallet] = useState(false);
   const [showing, setShowing] = useState<RecipientTicket | null>(null);
   const [scratch, setScratch] = useState<boolean | "frost">(false);
-  const [gate, setGate] = useState<{ kind: GateKind | "quiz"; date: string; q: string; hint: string } | null>(null);
+  const [gate, setGate] = useState<{ kind: GateKind | "quiz"; date: string; q: string; hint: string; santa?: boolean } | null>(null);
   const [secretShown, setSecretShown] = useState<ShownGift | null>(null);
   const [picking, setPicking] = useState(false);
   const [pickBusy, setPickBusy] = useState(false);
@@ -97,6 +97,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       setGate({ kind: g.reveal, date, q: g.quiz?.q ?? "", hint: g.quiz?.hint ?? "" });
       return;
     }
+    if (g.quiz?.after) { setGate({ kind: "quiz", date, q: g.quiz.q, hint: g.quiz.hint, santa: true }); return; }
     await open(date, undefined, g.reveal === "frost" ? "frost" : g.reveal === "scratch");
   }
 
@@ -121,6 +122,14 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       refresh();
     }, Math.max(0, OPEN_MS - (Date.now() - started)));
     return "ok";
+  }
+
+  // 演出（ゲーム）をクリアしたあと。認証番号つきの扉なら、中身の前に「サンタからのメッセージ」を出す
+  async function afterGate() {
+    if (!gate) return;
+    const g = byDate.get(gate.date);
+    if (g && !g.opened && g.quiz?.after && gate.kind !== "quiz") { setGate({ kind: "quiz", date: gate.date, q: g.quiz.q, hint: g.quiz.hint, santa: true }); return; }
+    if ((await open(gate.date)) !== "ok") setGate(null);
   }
 
   async function openSecret() {
@@ -181,9 +190,9 @@ export default function Recipient({ token, initial }: { token: string; initial: 
 
       {shown && <Reveal g={shown} scratch={scratch} onClose={() => { setShown(null); setScratch(false); }} toast={toast} closeLabel="ありがとう！" />}
       {secretShown && <Reveal g={secretShown} secret label="ひみつの扉" onClose={() => setSecretShown(null)} toast={toast} closeLabel="ありがとう！" />}
-      {gate?.kind === "ribbon" && <RibbonGate date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
-      {gate && gate.kind !== "ribbon" && gate.kind !== "quiz" && <Gate kind={gate.kind} date={gate.date} onCancel={() => setGate(null)} onDone={async () => { if ((await open(gate.date)) !== "ok") setGate(null); }} />}
-      {gate?.kind === "quiz" && <QuizGate date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => open(gate.date, a)} />}
+      {gate?.kind === "ribbon" && <RibbonGate date={gate.date} onCancel={() => setGate(null)} onDone={afterGate} />}
+      {gate && gate.kind !== "ribbon" && gate.kind !== "quiz" && <Gate kind={gate.kind} date={gate.date} onCancel={() => setGate(null)} onDone={afterGate} />}
+      {gate?.kind === "quiz" && <QuizGate key={gate.santa ? "santa" : "quiz"} santa={gate.santa} date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => open(gate.date, a)} />}
 
       {picking && (
         <div className="gover" role="dialog" aria-modal="true" aria-label="箱のデザイン" onClick={() => setPicking(false)} style={{ "--c": cal.color } as React.CSSProperties}>
