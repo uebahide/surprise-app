@@ -192,7 +192,7 @@ export default function Recipient({ token, initial }: { token: string; initial: 
       {secretShown && <Reveal g={secretShown} secret label="ひみつの扉" onClose={() => setSecretShown(null)} toast={toast} closeLabel="ありがとう！" />}
       {gate?.kind === "ribbon" && <RibbonGate date={gate.date} onCancel={() => setGate(null)} onDone={afterGate} />}
       {gate && gate.kind !== "ribbon" && gate.kind !== "quiz" && <Gate kind={gate.kind} date={gate.date} onCancel={() => setGate(null)} onDone={afterGate} />}
-      {gate?.kind === "quiz" && <QuizGate key={gate.santa ? "santa" : "quiz"} santa={gate.santa} date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => open(gate.date, a)} />}
+      {gate?.kind === "quiz" && <QuizGate key={gate.santa ? "santa" : "quiz"} santa={gate.santa} date={gate.date} q={gate.q} hint={gate.hint} onCancel={() => setGate(null)} check={(a) => { const g = byDate.get(gate.date); const r = g && !g.opened ? g.reveal : undefined; return open(gate.date, a, r === "frost" ? "frost" : r === "scratch"); }} />}
 
       {picking && (
         <div className="gover" role="dialog" aria-modal="true" aria-label="箱のデザイン" onClick={() => setPicking(false)} style={{ "--c": cal.color } as React.CSSProperties}>
