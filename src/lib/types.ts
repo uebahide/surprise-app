@@ -35,7 +35,7 @@ export type Reveal = "" | "scratch" | "ribbon" | "quiz" | "shake" | "envelope" |
 /** 開いた瞬間に降らせるもの：紙吹雪 / 雪 / 金のきらめき / ハート */
 export type Effect = "" | "snow" | "sparkle" | "hearts";
 /** 合言葉。a（答え）は受け取る人には届かない */
-export type Quiz = { q: string; hint: string; a: string[] };
+export type Quiz = { q: string; hint: string; a: string[]; after?: boolean }; // after: 演出（ミニゲームなど）のあとに「サンタからのメッセージ」として認証番号を聞く
 
 /** 開けるほど見えてくる写真。pieces は見える順 */
 export type Puzzle = { w: number; h: number; cols: number; rows: number; pieces: { i: number; img: string }[] };
@@ -68,7 +68,7 @@ export type Calendar = {
 
 /** 受け取る人に見えるギフト。開けるまで中身は届かない */
 export type RecipientGift =
-  | { date: string; opened: false; ready: boolean; reveal?: Reveal; quiz?: { q: string; hint: string } }
+  | { date: string; opened: false; ready: boolean; reveal?: Reveal; quiz?: { q: string; hint: string; after?: boolean } }
   | { date: string; opened: true; opened_at: string; emoji: string; title: string; message: string; cards: GiftCard[]; effect?: Effect; photos?: string[] };
 
 /** 受け取る人に見える写真：開けた扉の割合ぶんのピースだけ */
