@@ -14,7 +14,11 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
   if (!user) redirect("/login");
   const { data: cal } = await supabase.from("calendars").select("*").eq("id", id).maybeSingle();
   if (!cal) notFound();
-  const { data: gifts } = await supabase.from("gifts").select("*").eq("calendar_id", id).order("date");
+  // 写真は大きい（1枚 数百KB）。開封済みの扉は写真を変えられないので送らない（iPhone で重くて落ちるのを防ぐ）
+  const { data: rows0 } = await supabase.from("gifts").select("id, user_id, calendar_id, date, emoji, title, message, cards, opened_at, created_at, updated_at, active, reveal, effect, quiz").eq("calendar_id", id).order("date");
+  const { data: pics } = await supabase.from("gifts").select("id, photos").eq("calendar_id", id).is("opened_at", null);
+  const photoOf = new Map((pics ?? []).map((p) => [p.id as string, p.photos as string[] | null]));
+  const gifts = (rows0 ?? []).map((g) => ({ ...g, photos: photoOf.get(g.id as string) ?? [] }));
   // 推しノートの推し（同じアカウント）。読めなくてもカレンダーはふつうに使える
   const { data: rows } = await supabase.schema("oshi").from("oshis").select("id, data").order("created_at");
   const oshis = (rows ?? []).map(toOshiLite).filter((o): o is OshiLite => !!o);
